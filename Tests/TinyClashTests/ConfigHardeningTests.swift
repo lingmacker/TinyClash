@@ -151,4 +151,91 @@ final class ConfigHardeningTests: XCTestCase {
         let m = try XCTUnwrap(result.range(of: "MATCH")).lowerBound
         XCTAssertTrue(a < b && b < m, result)
     }
+
+    func testReorderRulesPreservesCommentsBlankLinesCRLFAndExtraOptions() throws {
+        let yaml = [
+            "mixed-port: 7890",
+            "rules:",
+            "  # 顶部说明（与规则隔空行，保持原位）",
+            "",
+            "  - DOMAIN-SUFFIX,alpha.com,DIRECT # inline-a",
+            "  # 关联到 beta 的注释",
+            "  - 'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve'",
+            "  # 兜底规则",
+            "  - MATCH,Proxy",
+            "  # 底部说明",
+            "other: 1",
+            "",
+        ].joined(separator: "\r\n")
+
+        let editable = try ConfigOverlay.editableRules(in: yaml)
+        XCTAssertEqual(editable.map(\.originalIndex), [0, 1, 2])
+        XCTAssertEqual(editable.map(\.rule.payload), ["alpha.com", "10.0.0.0/8", ""])
+        XCTAssertEqual(editable.map(\.rule.proxy), ["DIRECT", "DIRECT", "Proxy"])
+
+        let reordered = try ConfigOverlay.reorderRules([1, 0, 2], in: yaml)
+        let expected = [
+            "mixed-port: 7890",
+            "rules:",
+            "  # 顶部说明（与规则隔空行，保持原位）",
+            "",
+            "  # 关联到 beta 的注释",
+            "  - 'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve'",
+            "  - DOMAIN-SUFFIX,alpha.com,DIRECT # inline-a",
+            "  # 兜底规则",
+            "  - MATCH,Proxy",
+            "  # 底部说明",
+            "other: 1",
+            "",
+        ].joined(separator: "\r\n")
+        XCTAssertEqual(reordered, expected)
+    }
+
+    func testReorderRulesInSingleLineFlowList() throws {
+        let yaml = "rules: ['DOMAIN,a.com,DIRECT', 'DOMAIN,b.com,Proxy', 'MATCH,DIRECT'] # flow\n"
+        let editable = try ConfigOverlay.editableRules(in: yaml)
+        XCTAssertEqual(editable.map(\.rule.payload), ["a.com", "b.com", ""])
+
+        let reordered = try ConfigOverlay.reorderRules([1, 0, 2], in: yaml)
+        XCTAssertEqual(reordered, "rules: ['DOMAIN,b.com,Proxy', 'DOMAIN,a.com,DIRECT', 'MATCH,DIRECT'] # flow\n")
+    }
+
+    func testReorderRulesIdentityPermutationReturnsUnchangedYAML() throws {
+        let yaml = "rules:\n  - DOMAIN,a.com,DIRECT\n  - MATCH,Proxy\n"
+        XCTAssertEqual(try ConfigOverlay.reorderRules([0, 1], in: yaml), yaml)
+    }
+
+    func testReorderRulesRejectsInvalidOrStalePermutations() {
+        let yaml = "rules:\n  - DOMAIN,a.com,DIRECT\n  - DOMAIN,b.com,Proxy\n  - MATCH,DIRECT\n"
+        for invalid in [[0, 1], [0, 0, 1], [0, 1, 3], [-1, 0, 1]] {
+            XCTAssertThrowsError(try ConfigOverlay.reorderRules(invalid, in: yaml)) { error in
+                guard case ConfigOverlay.OverlayError.staleRuleOrder = error else { return XCTFail("\(error)") }
+            }
+        }
+    }
+
+    func testEditableAndReorderRulesRejectUnsupportedSyntax() {
+        let mixed = "mixed-port: 7890\r\nrules:\n  - DOMAIN,a.com,DIRECT\n  - MATCH,DIRECT\n"
+        XCTAssertThrowsError(try ConfigOverlay.editableRules(in: mixed)) { error in
+            guard case ConfigOverlay.OverlayError.mixedNewlines = error else { return XCTFail("\(error)") }
+        }
+
+        let nextLineFlow = "rules:\n  ['DOMAIN,a.com,DIRECT', 'MATCH,DIRECT']\n"
+        XCTAssertThrowsError(try ConfigOverlay.editableRules(in: nextLineFlow)) { error in
+            guard case ConfigOverlay.OverlayError.flowStyle = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertThrowsError(try ConfigOverlay.reorderRules([1, 0], in: nextLineFlow)) { error in
+            guard case ConfigOverlay.OverlayError.flowStyle = error else { return XCTFail("\(error)") }
+        }
+
+        let blockScalar = "rules:\n  - |\n    DOMAIN,a.com,DIRECT\n  - MATCH,DIRECT\n"
+        XCTAssertThrowsError(try ConfigOverlay.editableRules(in: blockScalar)) { error in
+            guard case ConfigOverlay.OverlayError.flowStyle = error else { return XCTFail("\(error)") }
+        }
+
+        let aliasRule = "rules:\n  - *shared\n  - MATCH,DIRECT\n"
+        XCTAssertThrowsError(try ConfigOverlay.reorderRules([1, 0], in: aliasRule)) { error in
+            guard case ConfigOverlay.OverlayError.flowStyle = error else { return XCTFail("\(error)") }
+        }
+    }
 }

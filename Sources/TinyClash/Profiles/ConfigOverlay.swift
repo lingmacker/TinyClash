@@ -11,6 +11,13 @@ enum ConfigOverlay {
         var proxy: String
     }
 
+    struct EditableRule: Equatable, Identifiable {
+        var originalIndex: Int
+        var rawText: String
+        var rule: RuleItem
+        var id: Int { originalIndex }
+    }
+
     struct GroupSummary: Equatable {
         var name: String
         var apiType: String
@@ -81,6 +88,7 @@ enum ConfigOverlay {
         case duplicateGroup(String)
         case groupNotFound(String)
         case ruleNotFound
+        case staleRuleOrder
         case unsupportedGroup(String)
         case mixedNewlines
 
@@ -94,6 +102,8 @@ enum ConfigOverlay {
                 return "未在当前配置文件中找到策略组「\(name)」"
             case .ruleNotFound:
                 return "未在当前配置文件中找到该规则（可能来自规则集或配置已变更）"
+            case .staleRuleOrder:
+                return "配置文件中的规则已发生变化，请重新打开排序后再试"
             case .unsupportedGroup(let name):
                 return "策略组「\(name)」使用了暂不支持安全修改的 YAML 写法（如多行字符串、锚点或别名），请在外部编辑器中修改"
             case .mixedNewlines:
@@ -331,6 +341,134 @@ enum ConfigOverlay {
             guard let parsed else { return nil }
             return RuleItem(index: idx, type: apiRuleType(parsed.rawType), payload: parsed.payload, proxy: parsed.proxy)
         }
+    }
+
+    /// 读取配置文件中可安全重排的全部规则条目；遇到混用换行或不支持的流式/多行写法直接抛错
+    static func editableRules(in yaml: String) throws -> [EditableRule] {
+        let (lines, _) = try editableLines(yaml)
+        guard let keyIndex = topLevelKeyIndex("rules", in: lines) else { return [] }
+        let (rest, _) = splitComment(valueAfterKey(lines[keyIndex]))
+        let entries: [(text: String, parsed: ParsedRule?)]
+        if rest.hasPrefix("["), rest.hasSuffix("]") {
+            let inner = String(rest.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+            let rawItems = inner.isEmpty ? [] : splitFlowSequence(inner)
+            guard !rawItems.contains(where: { isUnsupportedRuleScalar($0) }) else {
+                throw OverlayError.flowStyle("rules")
+            }
+            entries = rawItems.map { raw in
+                let text = unquoteScalar(raw)
+                return (text, parseRuleFields(text))
+            }
+        } else if !rest.isEmpty {
+            throw OverlayError.flowStyle("rules")
+        } else {
+            let end = sectionEnd(after: keyIndex, in: lines)
+            if sectionStartsWithFlow(lines, range: (keyIndex + 1)..<end) {
+                throw OverlayError.flowStyle("rules")
+            }
+            entries = try parseReorderableRuleEntries(in: lines, range: (keyIndex + 1)..<end).map { ($0.text, $0.parsed) }
+        }
+        return entries.enumerated().map { idx, entry in
+            let item: RuleItem
+            if let parsed = entry.parsed {
+                item = RuleItem(index: idx, type: apiRuleType(parsed.rawType), payload: parsed.payload, proxy: parsed.proxy)
+            } else {
+                item = RuleItem(index: idx, type: "RULE", payload: entry.text, proxy: "")
+            }
+            return EditableRule(originalIndex: idx, rawText: entry.text, rule: item)
+        }
+    }
+
+    /// 按原始索引排列重排 YAML 中的 rules：原位替换槽位，完整保留缩进、行尾注释、紧贴上方的关联注释与空行结构
+    static func reorderRules(_ order: [Int], in yaml: String) throws -> String {
+        var (lines, newline) = try editableLines(yaml)
+        guard let keyIndex = topLevelKeyIndex("rules", in: lines) else {
+            throw OverlayError.ruleNotFound
+        }
+        let rawAfterKey = valueAfterKey(lines[keyIndex])
+        let (rest, _) = splitComment(rawAfterKey)
+
+        if rest.hasPrefix("["), rest.hasSuffix("]"), let range = lines[keyIndex].range(of: rest) {
+            let inner = String(rest.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+            let items = inner.isEmpty ? [] : splitFlowSequence(inner)
+            guard !items.contains(where: { isUnsupportedRuleScalar($0) }) else {
+                throw OverlayError.flowStyle("rules")
+            }
+            guard isValidPermutation(order, count: items.count) else {
+                throw OverlayError.staleRuleOrder
+            }
+            if order == Array(0..<items.count) { return yaml }
+            let reordered = order.map { items[$0] }
+            lines[keyIndex].replaceSubrange(range, with: "[\(reordered.joined(separator: ", "))]")
+            return lines.joined(separator: newline)
+        } else if !rest.isEmpty {
+            throw OverlayError.flowStyle("rules")
+        }
+
+        let end = sectionEnd(after: keyIndex, in: lines)
+        if sectionStartsWithFlow(lines, range: (keyIndex + 1)..<end) {
+            throw OverlayError.flowStyle("rules")
+        }
+        let entries = try parseReorderableRuleEntries(in: lines, range: (keyIndex + 1)..<end)
+        guard isValidPermutation(order, count: entries.count) else {
+            throw OverlayError.staleRuleOrder
+        }
+        if order == Array(0..<entries.count) { return yaml }
+
+        // 紧贴某条规则上方的连续 `#` 注释行视作该规则说明并随规则一起移动；
+        // 与规则之间隔着空行的区块头部注释与末尾注释保留在原位。
+        var slots: [Range<Int>] = []
+        var units: [[String]] = []
+        slots.reserveCapacity(entries.count)
+        units.reserveCapacity(entries.count)
+
+        for (idx, entry) in entries.enumerated() {
+            let lowerBound = idx == 0 ? keyIndex + 1 : entries[idx - 1].lineIndex + 1
+            var start = entry.lineIndex
+            while start > lowerBound,
+                  lines[start - 1].trimmingCharacters(in: .whitespaces).hasPrefix("#") {
+                start -= 1
+            }
+            let range = start..<(entry.lineIndex + 1)
+            slots.append(range)
+            units.append(Array(lines[range]))
+        }
+
+        for slotIndex in stride(from: slots.count - 1, through: 0, by: -1) {
+            lines.replaceSubrange(slots[slotIndex], with: units[order[slotIndex]])
+        }
+        return lines.joined(separator: newline)
+    }
+
+    private static func isUnsupportedRuleScalar(_ rawScalar: String) -> Bool {
+        let trimmed = rawScalar.trimmingCharacters(in: .whitespaces)
+        guard let first = trimmed.first else { return true }
+        return "|>*&!{[".contains(first)
+    }
+
+    private static func parseReorderableRuleEntries(in lines: [String], range: Range<Int>) throws -> [RuleEntry] {
+        var result: [RuleEntry] = []
+        for i in range {
+            let trimmed = lines[i].trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
+            guard isDashItemLine(trimmed) else { throw OverlayError.flowStyle("rules") }
+            let afterDash = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)
+            let (rawScalar, _) = splitComment(afterDash)
+            guard !isUnsupportedRuleScalar(rawScalar) else { throw OverlayError.flowStyle("rules") }
+            let text = unquoteScalar(rawScalar)
+            result.append(RuleEntry(lineIndex: i, text: text, parsed: parseRuleFields(text)))
+        }
+        return result
+    }
+
+    private static func isValidPermutation(_ order: [Int], count: Int) -> Bool {
+        guard order.count == count else { return false }
+        var seen = Array(repeating: false, count: count)
+        for index in order {
+            guard index >= 0 && index < count && !seen[index] else { return false }
+            seen[index] = true
+        }
+        return true
     }
 
     private static func editRule(_ target: RuleTarget, in yaml: String, replacement: String?) throws -> String {

@@ -76,6 +76,30 @@ final class ProfileStoreSafetyTests: XCTestCase {
         XCTAssertEqual(profiles.count, 2)
         XCTAssertTrue(try String(contentsOf: a.fileURLIn(directory), encoding: .utf8).contains("MATCH,DIRECT"))
     }
+
+    func testReorderRulesEditValidatesPersistsAndMarksSubscriptionModified() async throws {
+        let store = makeStore()
+        var profile = try remoteProfile("sub", content: """
+        mixed-port: 7890
+        rules:
+          - DOMAIN,first.test,DIRECT
+          - DOMAIN,second.test,Proxy
+          - MATCH,DIRECT
+        """)
+        profile.customRules = ["DOMAIN,legacy.test,DIRECT"]
+        store.save([profile])
+
+        let editable = try store.editableRules(in: profile)
+        XCTAssertEqual(editable.map(\.rule.payload), ["legacy.test", "first.test", "second.test", ""])
+
+        let edit = try await store.prepareEdit(.reorderRules([2, 0, 1, 3]), to: profile)
+        let profiles = try store.commit(edit, profiles: [profile])
+        XCTAssertTrue(store.isLocallyModified(profiles[0]))
+        XCTAssertNil(profiles[0].customRules)
+
+        let persisted = try store.editableRules(in: profiles[0])
+        XCTAssertEqual(persisted.map(\.rule.payload), ["second.test", "legacy.test", "first.test", ""])
+    }
 }
 
 private extension Profile {

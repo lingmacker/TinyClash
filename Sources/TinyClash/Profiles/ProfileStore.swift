@@ -134,6 +134,7 @@ final class ProfileStore {
         case addRule(String, beforeMatch: Bool = false)
         case deleteRule(ConfigOverlay.RuleTarget)
         case updateRule(ConfigOverlay.RuleTarget, String)
+        case reorderRules([Int])
         case addGroup(CustomGroup)
         case deleteGroup(String)
         case updateGroup(String, CustomGroup)
@@ -193,6 +194,14 @@ final class ProfileStore {
         return ConfigOverlay.ruleItems(in: merged)
     }
 
+    func editableRules(in profile: Profile) throws -> [ConfigOverlay.EditableRule] {
+        let file = profilesDirectory.appendingPathComponent(profile.fileName)
+        guard FileManager.default.fileExists(atPath: file.path) else { throw ProfileError.missingProfile }
+        let yaml = try String(contentsOf: file, encoding: .utf8)
+        let merged = try ConfigOverlay.apply(rules: profile.customRules ?? [], groups: profile.customGroups ?? [], to: yaml)
+        return try ConfigOverlay.editableRules(in: merged)
+    }
+
     /// Preparation never changes the official YAML or metadata. Paths and validation
     /// are injectable so tests need neither AppPaths nor a running core.
     @MainActor
@@ -210,6 +219,7 @@ final class ProfileStore {
         case .addRule(let rule, let beforeMatch): edited = try ConfigOverlay.addRule(rule, beforeMatch: beforeMatch, to: migrated)
         case .deleteRule(let target): edited = try ConfigOverlay.removeRule(target, from: migrated)
         case .updateRule(let target, let rule): edited = try ConfigOverlay.replaceRule(target, with: rule, in: migrated)
+        case .reorderRules(let order): edited = try ConfigOverlay.reorderRules(order, in: migrated)
         case .addGroup(let group): edited = try ConfigOverlay.addGroup(group, to: migrated)
         case .deleteGroup(let name): edited = try ConfigOverlay.removeGroup(named: name, from: migrated)
         case .updateGroup(let name, let group): edited = try ConfigOverlay.replaceGroup(named: name, with: group, in: migrated)

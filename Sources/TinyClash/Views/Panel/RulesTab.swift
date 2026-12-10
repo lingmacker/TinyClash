@@ -2,13 +2,14 @@ import SwiftUI
 
 struct RulesTab: View {
     @Environment(AppState.self) private var state
-    @State private var route = Route.list
+    @State private var route: Route
     @State private var rules: [RuleItem]
     private let seededRules: Bool
 
-    init(initialRules: [RuleItem] = []) {
+    init(initialRules: [RuleItem] = [], initialReorder: [ConfigOverlay.EditableRule]? = nil) {
         _rules = State(initialValue: initialRules)
-        self.seededRules = !initialRules.isEmpty
+        _route = State(initialValue: initialReorder.map(Route.reorder) ?? .list)
+        self.seededRules = !initialRules.isEmpty || initialReorder != nil
     }
     @State private var search = ""
     @State private var loading = false
@@ -16,7 +17,7 @@ struct RulesTab: View {
     @State private var requestID = UUID()
 
     private enum Route {
-        case list, add, addProvider, edit(RuleEditorPage.Editing), providers
+        case list, add, addProvider, edit(RuleEditorPage.Editing), reorder([ConfigOverlay.EditableRule]), providers
         var isList: Bool { if case .list = self { return true } else { return false } }
     }
 
@@ -73,6 +74,10 @@ struct RulesTab: View {
                 }
             case .edit(let editing):
                 RuleEditorPage(editing: editing, canEdit: canEditRules) { route = .list }.background(Theme.canvas)
+            case .reorder(let editable):
+                RuleReorderPage(initial: editable, canEdit: canEditRules) { route = .list }
+                    .id(state.selectedProfileID)
+                    .background(Theme.canvas)
             case .providers:
                 RuleProvidersPage { route = .list }
                     .id(state.selectedProfileID)
@@ -97,8 +102,13 @@ struct RulesTab: View {
             if state.selectedProfile != nil {
                 rules = state.yamlRuleItems()
             }
-            if case .edit = route, !state.isEditingSelectedProfile {
-                route = .list
+            if !state.isEditingSelectedProfile {
+                switch route {
+                case .edit, .reorder:
+                    route = .list
+                case .list, .add, .addProvider, .providers:
+                    break
+                }
             }
         }
     }
@@ -125,6 +135,16 @@ struct RulesTab: View {
                           ? "按当前配置文件中的规则顺序显示"
                           : "按内核匹配顺序显示；点击 RuleSet 规则可在编辑页下方查看规则集包含的条目")
                 Spacer(minLength: 4)
+                Button(action: openReorder) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 18, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .toolbarAction()
+                .disabled(!canEditRules || rules.count < 2)
+                .help(rules.count < 2 ? "至少需要 2 条规则才能调整排序" : "自定义规则排序")
+                .accessibilityLabel("自定义规则排序")
                 Button { route = .providers } label: {
                     Label("规则集", systemImage: "square.stack.3d.up")
                 }
@@ -235,6 +255,20 @@ struct RulesTab: View {
         route = .edit(.init(target: target, original: original))
     }
 
+    private func openReorder() {
+        guard canEditRules else { return }
+        do {
+            let editable = try state.editableRules()
+            guard editable.count >= 2 else {
+                state.errorMessage = "当前配置文件中不足 2 条可排序规则"
+                return
+            }
+            route = .reorder(editable)
+        } catch {
+            state.errorMessage = error.localizedDescription
+        }
+    }
+
     private func loadRules() async {
         if seededRules { return }
         let id = UUID()
@@ -330,5 +364,345 @@ private struct RuleRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("第 \(ordinal) 条，\(typeText) \(payloadText)，\(rule.proxy)")
+    }
+}
+
+/// 规则自定义排序页：支持原生拖拽与逐行微调，保存前经 mihomo -t 校验并原子写回 YAML
+struct RuleReorderPage: View {
+    @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let original: [ConfigOverlay.EditableRule]
+    var canEdit: Bool
+    var back: () -> Void
+
+    @State private var items: [ConfigOverlay.EditableRule]
+    /// 仅高亮用户主动移动过、且当前仍不在原位的规则，避免拖动 1 条导致整屏变黄
+    @State private var movedIDs: Set<Int>
+    @State private var hoveredID: Int?
+    @State private var saving = false
+    @State private var error: String?
+
+    init(initial: [ConfigOverlay.EditableRule],
+         highlightedIDs: Set<Int> = [],
+         canEdit: Bool = true,
+         back: @escaping () -> Void) {
+        self.original = initial.sorted { $0.originalIndex < $1.originalIndex }
+        self.canEdit = canEdit
+        self.back = back
+        _items = State(initialValue: initial)
+        _movedIDs = State(initialValue: highlightedIDs)
+    }
+
+    private var hasChanges: Bool {
+        items.enumerated().contains { $0.offset != $0.element.originalIndex }
+    }
+
+    private var firstMatchIndex: Int? {
+        items.firstIndex(where: Self.isMatchRule)
+    }
+
+    private static func isMatchRule(_ item: ConfigOverlay.EditableRule) -> Bool {
+        let type = ConfigOverlay.yamlRuleType(item.rule.type)
+        return type == "MATCH" || type == "FINAL"
+    }
+
+    var body: some View {
+        let digits = String(max(items.count, 1)).count
+        let indexByID = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($0.element.id, $0.offset) })
+        let matchIndex = firstMatchIndex
+        return VStack(spacing: 0) {
+            SubpageHeader(title: "规则排序", back: back) {
+                if saving {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button("保存", action: save)
+                        .buttonStyle(.borderless)
+                        .toolbarAction(prominent: true)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(!hasChanges || !canEdit)
+                }
+            }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
+
+            HStack(spacing: 6) {
+                if hasChanges {
+                    EmissionBar(color: Theme.accent, doubled: false, height: 11)
+                    Text("已调整顺序 · 尚未保存")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.accentForeground)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button("还原", action: resetOrder)
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 11, weight: .medium))
+                        .toolbarAction()
+                        .help("恢复到当前配置文件中的原始顺序")
+                } else {
+                    Text("拖拽行或点箭头调整顺序，靠前优先匹配")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.inkSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(items.count) 条")
+                        .font(Theme.numeral(10.5, weight: .regular))
+                        .foregroundStyle(Theme.inkTertiary)
+                }
+            }
+            .frame(minHeight: 16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+
+            if let error {
+                let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(Theme.failure)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(Theme.failure.opacity(0.11), in: shape)
+                    .overlay(shape.strokeBorder(Theme.failure.opacity(0.32), lineWidth: 0.5))
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 8)
+            }
+
+            List {
+                let ordinalWidth = CGFloat(max(digits, 2)) * 7 + 2
+                ForEach(items) { item in
+                    let offset = indexByID[item.id] ?? 0
+                    let isMatch = Self.isMatchRule(item)
+                    let isMoved = movedIDs.contains(item.id) && offset != item.originalIndex
+                    let isHovered = hoveredID == item.id
+                    ReorderRuleRow(
+                        item: item,
+                        ordinal: offset + 1,
+                        ordinalWidth: ordinalWidth,
+                        isMoved: isMoved,
+                        canMoveUp: offset > 0,
+                        canMoveDown: offset < items.count - 1,
+                        moveUp: { stepMove(from: offset, delta: -1) },
+                        moveDown: { stepMove(from: offset, delta: 1) }
+                    )
+                    .onHover { hovering in
+                        if hovering {
+                            hoveredID = item.id
+                        } else if hoveredID == item.id {
+                            hoveredID = nil
+                        }
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(
+                        ZStack(alignment: .bottom) {
+                            isMoved ? Theme.controlFill : Color.clear
+                            Theme.inkPrimary.opacity(isHovered ? 0.045 : 0)
+                            if offset < items.count - 1 {
+                                Rectangle()
+                                    .fill(Theme.panelBorder)
+                                    .frame(height: 0.5)
+                                    .padding(.leading, ordinalWidth + 42)
+                            }
+                        }
+                    )
+                    .contextMenu {
+                        Button("移至最前面") { moveTo(from: offset, to: 0) }
+                            .disabled(offset == 0)
+                        if let matchIndex, !isMatch {
+                            Button("移至 MATCH 之前") { moveTo(from: offset, to: matchIndex) }
+                                .disabled(offset == matchIndex - 1)
+                        }
+                        Button("移至末尾") { moveTo(from: offset, to: items.count) }
+                            .disabled(offset == items.count - 1)
+                        Divider()
+                        Button("上移一位") { stepMove(from: offset, delta: -1) }
+                            .disabled(offset == 0)
+                        Button("下移一位") { stepMove(from: offset, delta: 1) }
+                            .disabled(offset == items.count - 1)
+                    }
+                }
+                .onMove(perform: moveItems)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .contentMargins(0, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, 1)
+            .card(cornerRadius: Theme.Radius.section)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onDisappear { hoveredID = nil }
+        .disabled(saving)
+    }
+
+    private func moveItems(from source: IndexSet, to destination: Int) {
+        let dragged = source.map { items[$0].id }
+        items.move(fromOffsets: source, toOffset: destination)
+        movedIDs.formUnion(dragged)
+        pruneReturnedHighlights()
+        error = nil
+    }
+
+    private func stepMove(from index: Int, delta: Int) {
+        let target = index + delta
+        guard items.indices.contains(index), items.indices.contains(target) else { return }
+        let id = items[index].id
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            items.swapAt(index, target)
+            movedIDs.insert(id)
+            pruneReturnedHighlights()
+        }
+        error = nil
+    }
+
+    private func moveTo(from index: Int, to destination: Int) {
+        guard items.indices.contains(index) else { return }
+        let id = items[index].id
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            items.move(fromOffsets: IndexSet(integer: index), toOffset: destination)
+            movedIDs.insert(id)
+            pruneReturnedHighlights()
+        }
+        error = nil
+    }
+
+    private func pruneReturnedHighlights() {
+        for (offset, item) in items.enumerated() where offset == item.originalIndex {
+            movedIDs.remove(item.id)
+        }
+    }
+
+    private func resetOrder() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            items = original
+            movedIDs.removeAll()
+        }
+        error = nil
+    }
+
+    private func save() {
+        let order = items.map(\.originalIndex)
+        saving = true
+        error = nil
+        Task {
+            do {
+                try await state.reorderRules(order)
+                back()
+            } catch let e {
+                error = e.localizedDescription
+            }
+            saving = false
+        }
+    }
+}
+
+private struct ReorderRuleRow: View {
+    var item: ConfigOverlay.EditableRule
+    var ordinal: Int
+    var ordinalWidth: CGFloat
+    var isMoved: Bool
+    var canMoveUp: Bool
+    var canMoveDown: Bool
+    var moveUp: () -> Void
+    var moveDown: () -> Void
+
+    private var rule: RuleItem { item.rule }
+    private var typeText: String { ConfigOverlay.yamlRuleType(rule.type) }
+
+    private var payloadText: String {
+        if !rule.payload.isEmpty { return typeText == "GEOIP" ? rule.payload.uppercased() : rule.payload }
+        return typeText == "MATCH" ? "Default" : "—"
+    }
+
+    var body: some View {
+        let typeTint = Theme.ruleTypeTint(typeText)
+        HStack(alignment: .center, spacing: 6) {
+            RoundedRectangle(cornerRadius: 0.75, style: .continuous)
+                .fill(isMoved ? Theme.accent : .clear)
+                .frame(width: 2, height: 22)
+                .accessibilityHidden(true)
+
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(isMoved ? Theme.accentForeground : Theme.inkTertiary)
+                .frame(width: 12)
+                .accessibilityHidden(true)
+
+            Text("\(ordinal)")
+                .font(Theme.numeral(10, weight: isMoved ? .semibold : .regular))
+                .foregroundStyle(isMoved ? Theme.accentForeground : Theme.inkTertiary)
+                .frame(width: ordinalWidth, alignment: .trailing)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(payloadText)
+                    .font(.callout)
+                    .foregroundStyle(Theme.inkPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(item.rawText)
+                HStack(spacing: 6) {
+                    Text(typeText)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(typeTint)
+                        .fixedSize()
+                    Spacer(minLength: 4)
+                    if !rule.proxy.isEmpty {
+                        Text(rule.proxy)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Theme.policyTint(rule.proxy))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(rule.proxy)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 2) {
+                ReorderStepButton(icon: "chevron.up", enabled: canMoveUp, help: "上移一位", action: moveUp)
+                ReorderStepButton(icon: "chevron.down", enabled: canMoveDown, help: "下移一位", action: moveDown)
+            }
+        }
+        .padding(.leading, 2)
+        .padding(.trailing, 2)
+        .padding(.vertical, 6.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("第 \(ordinal) 条，\(typeText) \(payloadText)，\(rule.proxy)\(isMoved ? "，已移动" : "")")
+    }
+}
+
+private struct ReorderStepButton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var icon: String
+    var enabled: Bool
+    var help: String
+    var action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(!enabled ? Theme.inkTertiary.opacity(0.35)
+                                 : hovering ? Theme.accentForeground : Theme.inkSecondary)
+                .frame(width: 20, height: 22)
+                .background(hovering && enabled ? Theme.inkPrimary.opacity(0.06) : Color.clear, in: shape)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .onHover { hovering = $0 }
+        .onDisappear { hovering = false }
+        .onChange(of: enabled) { if !enabled { hovering = false } }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: hovering)
+        .help(help)
+        .accessibilityLabel(help)
     }
 }

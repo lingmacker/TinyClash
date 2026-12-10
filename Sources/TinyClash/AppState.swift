@@ -1874,6 +1874,16 @@ final class AppState {
         try await applyProfileEdit(.updateRule(target, rule))
     }
 
+    func editableRules() throws -> [ConfigOverlay.EditableRule] {
+        guard let profile = selectedProfile else { throw ProfileError.missingProfile }
+        return try store.editableRules(in: profile)
+    }
+
+    func reorderRules(_ order: [Int]) async throws {
+        try await applyProfileEdit(.reorderRules(order))
+        showToast("已保存规则排序")
+    }
+
     @discardableResult
     func deleteRule(_ rule: RuleItem, at fallbackIndex: Int?) async -> Bool {
         await deleteRule(ruleTarget(rule, at: fallbackIndex))
