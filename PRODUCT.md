@@ -29,7 +29,7 @@ Most frequent surface: the menu-bar panel, used for system proxy and TUN toggles
 
 ## Brand Commitments
 
-- Visual reference set by the user: Stash for Mac — its dashboard, node cards and latency testing, overall finish, and menu bar experience. The user asked for the familiar, competitor-like path ("现代一点 参考 stash"), so convention executed at Stash's craft level is the standing commitment.
+- Visual world chosen by the user (replacing the previous Stash / OrangePulse design): **Spectral Emission Continuum** (`operate-c-emission-line-rail`) — museum-grade charcoal/mineral-bone continuum surfaces paired with needle-thin calibrated spectral wavelengths (589 nm Sodium Gold primary, 546 nm Emerald, 486 nm Cyan, 405 nm Violet, 436 nm Indigo, 615 nm Ochre, 656 nm Deep Red). Equal craft and WCAG AA contrast in both macOS Light and Dark appearances; fixed 360×560 menu-bar panel and block order preserved.
 
 ## Product Principles
 

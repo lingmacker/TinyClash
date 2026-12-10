@@ -46,7 +46,11 @@ struct RuleProvidersPage: View {
         VStack(spacing: 0) {
             SubpageHeader(title: "规则集", back: back)
             HStack(spacing: 10) {
-                Text("\(definitions.count) 个规则集").foregroundStyle(.secondary)
+                HStack(spacing: 3) {
+                    Text("\(definitions.count)").font(Theme.numeral(11.5, weight: .medium))
+                    Text("个规则集").font(.system(size: 11.5))
+                }
+                .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
                 Button { update() } label: {
                     if !state.updatingRuleProviders.isEmpty {
@@ -63,7 +67,7 @@ struct RuleProvidersPage: View {
             .buttonStyle(.borderless)
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
-            Divider()
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             if state.selectedProfile == nil {
                 EmptyHint(text: "请先在「配置」页添加并选择配置")
             } else if loading && definitions.isEmpty {
@@ -71,10 +75,10 @@ struct RuleProvidersPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error {
                 VStack(spacing: 10) {
-                    Text("读取规则集失败").font(.callout.weight(.semibold))
-                    Text(error).font(.caption).foregroundStyle(.secondary)
+                    Text("读取规则集失败").font(.callout.weight(.semibold)).foregroundStyle(Theme.inkPrimary)
+                    Text(error).font(.caption).foregroundStyle(Theme.inkSecondary)
                         .multilineTextAlignment(.center).textSelection(.enabled)
-                    Button("重试") { Task { await load() } }
+                    Button("重试") { Task { await load() } }.buttonStyle(.settingsAction)
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,7 +90,7 @@ struct RuleProvidersPage: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("当前配置没有规则集").font(.callout.weight(.semibold))
                                 Text("可在「规则」页右上角的「添加」菜单中添加远程、本地或内联规则集。")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(Theme.inkSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, Theme.Space.m)
@@ -114,7 +118,7 @@ struct RuleProvidersPage: View {
         }
     }
 
-    private func notice(_ text: String, color: Color = .secondary) -> some View {
+    private func notice(_ text: String, color: Color = Theme.inkSecondary) -> some View {
         Text(text).font(.caption2).foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
@@ -223,6 +227,7 @@ struct RuleProviderCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(definition.name).font(.callout.weight(.semibold))
+                    .foregroundStyle(Theme.inkPrimary)
                     .lineLimit(1).truncationMode(.middle).help(definition.name)
                 Spacer(minLength: 4)
                 if isUpdating {
@@ -230,29 +235,29 @@ struct RuleProviderCard: View {
                         .accessibilityLabel("正在更新规则集")
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                        .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.inkTertiary)
                 }
             }
             HStack(spacing: 6) {
                 Tag(text: RuleProviderEditorPage.typeTitle(definition.type), tint: Theme.ruleProviderSourceTint(definition.type))
                 Text("\(definition.behavior) · \(definition.format)")
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption2).foregroundStyle(Theme.inkSecondary).lineLimit(1)
                 Spacer(minLength: 2)
                 if let count = runtime?.ruleCount {
-                    Text("\(count) 条").font(.caption).foregroundStyle(.secondary)
+                    Text("\(count) 条").font(Theme.numeral(10.5, weight: .regular)).foregroundStyle(Theme.inkSecondary)
                         .fixedSize()
                 }
             }
             if definition.type == "http", let date = updatedDate {
                 TimelineView(.periodic(from: date, by: 60)) { context in
                     Text("上次更新 \(Format.updateAge(date, now: context.date))")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(Theme.inkSecondary)
                 }
             }
         }
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .foregroundStyle(Theme.inkPrimary)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .contentShape(Rectangle())
@@ -357,6 +362,7 @@ struct RuleProviderEditorPage: View {
                     .buttonStyle(.borderless)
                 }
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     PanelSection {
@@ -366,7 +372,7 @@ struct RuleProviderEditorPage: View {
                                     .panelField().frame(width: PanelMetrics.fieldWidth)
                                     .accessibilityLabel("规则集名称")
                             } else {
-                                Text(provider.name).foregroundStyle(.secondary)
+                                Text(provider.name).foregroundStyle(Theme.inkSecondary)
                                     .lineLimit(1).truncationMode(.middle)
                             }
                         }
@@ -401,7 +407,7 @@ struct RuleProviderEditorPage: View {
                     }
                     sourceFields
                     if let message = error ?? validationMessage {
-                        Text(message).font(.caption).foregroundStyle(error != nil ? Theme.failure : .secondary)
+                        Text(message).font(.caption).foregroundStyle(error != nil ? Theme.failure : Theme.inkSecondary)
                             .textSelection(.enabled).padding(.horizontal, 4)
                     }
                 }
@@ -440,7 +446,7 @@ struct RuleProviderEditorPage: View {
                             .accessibilityLabel("规则集订阅链接")
                     }
                     .padding(12)
-                    Divider().padding(.leading, 12)
+                    Rectangle().fill(Theme.panelBorder).frame(height: 0.5).padding(.leading, 12)
                 }
                 if provider.type == "file" {
                     PanelRow(title: "文件路径", divider: false) {

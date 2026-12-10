@@ -1,139 +1,1095 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-12T15:37:29Z",
+  "generatedAt": "2026-12-10T11:34:41Z",
   "title": "Design System: TinyClash",
   "extensions": {
     "colorMeta": {
-      "canvas-light": { "role": "neutral", "displayName": "Cool canvas — light" },
-      "canvas-dark": { "role": "neutral", "displayName": "Cool canvas — dark" },
-      "panel-light": { "role": "neutral", "displayName": "Raised surface — light" },
-      "panel-dark": { "role": "neutral", "displayName": "Raised surface — dark" },
-      "inset-light": { "role": "neutral", "displayName": "Inset fill — light" },
-      "inset-dark": { "role": "neutral", "displayName": "Inset fill — dark" },
-      "chart-label-light": { "role": "neutral", "displayName": "Opaque chart label — light" },
-      "chart-label-dark": { "role": "neutral", "displayName": "Opaque chart label — dark" }
+      "sodium-accent-dark": {
+        "role": "primary",
+        "displayName": "589 nm Sodium Gold Graphic — Dark",
+        "canonical": "oklch(80.9% 0.1307 89.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0615 89.4)",
+          "oklch(27% 0.1038 89.4)",
+          "oklch(39% 0.1307 89.4)",
+          "oklch(51% 0.1307 89.4)",
+          "oklch(63% 0.1307 89.4)",
+          "oklch(75% 0.1307 89.4)",
+          "oklch(85% 0.0891 89.4)",
+          "oklch(94% 0.0356 89.4)"
+        ]
+      },
+      "sodium-accent-light": {
+        "role": "primary",
+        "displayName": "589 nm Sodium Gold Graphic — Light",
+        "canonical": "oklch(64.1% 0.1252 84.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0589 84.3)",
+          "oklch(27% 0.0995 84.3)",
+          "oklch(39% 0.1252 84.3)",
+          "oklch(51% 0.1252 84.3)",
+          "oklch(63% 0.1252 84.3)",
+          "oklch(75% 0.1252 84.3)",
+          "oklch(85% 0.0854 84.3)",
+          "oklch(94% 0.0342 84.3)"
+        ]
+      },
+      "sodium-foreground-dark": {
+        "role": "primary",
+        "displayName": "589 nm Sodium Gold Foreground — Dark",
+        "canonical": "oklch(83.6% 0.1242 90.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0585 90.6)",
+          "oklch(27% 0.0987 90.6)",
+          "oklch(39% 0.1242 90.6)",
+          "oklch(51% 0.1242 90.6)",
+          "oklch(63% 0.1242 90.6)",
+          "oklch(75% 0.1242 90.6)",
+          "oklch(85% 0.0847 90.6)",
+          "oklch(94% 0.0339 90.6)"
+        ]
+      },
+      "sodium-foreground-light": {
+        "role": "primary",
+        "displayName": "589 nm Sodium Gold Foreground — Light",
+        "canonical": "oklch(49.4% 0.0988 82.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0465 82.3)",
+          "oklch(27% 0.0785 82.3)",
+          "oklch(39% 0.0988 82.3)",
+          "oklch(51% 0.0988 82.3)",
+          "oklch(63% 0.0988 82.3)",
+          "oklch(75% 0.0988 82.3)",
+          "oklch(85% 0.0674 82.3)",
+          "oklch(94% 0.0269 82.3)"
+        ]
+      },
+      "sodium-hover-dark": {
+        "role": "primary",
+        "displayName": "589 nm Toolbar Hover — Dark",
+        "canonical": "oklch(88.6% 0.1101 92.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0518 92.5)",
+          "oklch(27% 0.0874 92.5)",
+          "oklch(39% 0.1101 92.5)",
+          "oklch(51% 0.1101 92.5)",
+          "oklch(63% 0.1101 92.5)",
+          "oklch(75% 0.1101 92.5)",
+          "oklch(85% 0.0751 92.5)",
+          "oklch(94% 0.0300 92.5)"
+        ]
+      },
+      "sodium-hover-light": {
+        "role": "primary",
+        "displayName": "589 nm Toolbar Hover — Light",
+        "canonical": "oklch(40.2% 0.0808 81.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0380 81.6)",
+          "oklch(27% 0.0641 81.6)",
+          "oklch(39% 0.0808 81.6)",
+          "oklch(51% 0.0808 81.6)",
+          "oklch(63% 0.0808 81.6)",
+          "oklch(75% 0.0808 81.6)",
+          "oklch(85% 0.0551 81.6)",
+          "oklch(94% 0.0220 81.6)"
+        ]
+      },
+      "sodium-highlight": {
+        "role": "primary",
+        "displayName": "589 nm Brand Pulse Highlight",
+        "canonical": "oklch(87.3% 0.1146 92.0)",
+        "tonalRamp": [
+          "oklch(16% 0.0540 92.0)",
+          "oklch(27% 0.0910 92.0)",
+          "oklch(39% 0.1146 92.0)",
+          "oklch(51% 0.1146 92.0)",
+          "oklch(63% 0.1146 92.0)",
+          "oklch(75% 0.1146 92.0)",
+          "oklch(85% 0.0782 92.0)",
+          "oklch(94% 0.0313 92.0)"
+        ]
+      },
+      "sodium-pulse-bottom": {
+        "role": "primary",
+        "displayName": "589 nm Brand Pulse Bottom",
+        "canonical": "oklch(71.8% 0.1333 86.0)",
+        "tonalRamp": [
+          "oklch(16% 0.0627 86.0)",
+          "oklch(27% 0.1059 86.0)",
+          "oklch(39% 0.1333 86.0)",
+          "oklch(51% 0.1333 86.0)",
+          "oklch(63% 0.1333 86.0)",
+          "oklch(75% 0.1333 86.0)",
+          "oklch(85% 0.0909 86.0)",
+          "oklch(94% 0.0364 86.0)"
+        ]
+      },
+      "cyan-486-dark": {
+        "role": "secondary",
+        "displayName": "486 nm Steel Cyan — Dark",
+        "canonical": "oklch(72.9% 0.0903 223.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0425 223.3)",
+          "oklch(27% 0.0717 223.3)",
+          "oklch(39% 0.0903 223.3)",
+          "oklch(51% 0.0903 223.3)",
+          "oklch(63% 0.0903 223.3)",
+          "oklch(75% 0.0903 223.3)",
+          "oklch(85% 0.0615 223.3)",
+          "oklch(94% 0.0246 223.3)"
+        ]
+      },
+      "cyan-486-light": {
+        "role": "secondary",
+        "displayName": "486 nm Steel Cyan — Light",
+        "canonical": "oklch(47.3% 0.0843 230.2)",
+        "tonalRamp": [
+          "oklch(16% 0.0397 230.2)",
+          "oklch(27% 0.0670 230.2)",
+          "oklch(39% 0.0843 230.2)",
+          "oklch(51% 0.0843 230.2)",
+          "oklch(63% 0.0843 230.2)",
+          "oklch(75% 0.0843 230.2)",
+          "oklch(85% 0.0575 230.2)",
+          "oklch(94% 0.0230 230.2)"
+        ]
+      },
+      "violet-405-dark": {
+        "role": "secondary",
+        "displayName": "405 nm Spectral Violet — Dark",
+        "canonical": "oklch(70.7% 0.1081 296.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0509 296.6)",
+          "oklch(27% 0.0859 296.6)",
+          "oklch(39% 0.1081 296.6)",
+          "oklch(51% 0.1081 296.6)",
+          "oklch(63% 0.1081 296.6)",
+          "oklch(75% 0.1081 296.6)",
+          "oklch(85% 0.0737 296.6)",
+          "oklch(94% 0.0295 296.6)"
+        ]
+      },
+      "violet-405-light": {
+        "role": "secondary",
+        "displayName": "405 nm Spectral Violet — Light",
+        "canonical": "oklch(45.9% 0.1263 294.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0594 294.1)",
+          "oklch(27% 0.1003 294.1)",
+          "oklch(39% 0.1263 294.1)",
+          "oklch(51% 0.1263 294.1)",
+          "oklch(63% 0.1263 294.1)",
+          "oklch(75% 0.1263 294.1)",
+          "oklch(85% 0.0861 294.1)",
+          "oklch(94% 0.0344 294.1)"
+        ]
+      },
+      "indigo-436-dark": {
+        "role": "secondary",
+        "displayName": "436 nm Spectral Indigo — Dark",
+        "canonical": "oklch(68.8% 0.1248 269.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0587 269.6)",
+          "oklch(27% 0.0991 269.6)",
+          "oklch(39% 0.1248 269.6)",
+          "oklch(51% 0.1248 269.6)",
+          "oklch(63% 0.1248 269.6)",
+          "oklch(75% 0.1248 269.6)",
+          "oklch(85% 0.0851 269.6)",
+          "oklch(94% 0.0340 269.6)"
+        ]
+      },
+      "indigo-436-light": {
+        "role": "secondary",
+        "displayName": "436 nm Spectral Indigo — Light",
+        "canonical": "oklch(46.1% 0.1356 268.0)",
+        "tonalRamp": [
+          "oklch(16% 0.0638 268.0)",
+          "oklch(27% 0.1077 268.0)",
+          "oklch(39% 0.1356 268.0)",
+          "oklch(51% 0.1356 268.0)",
+          "oklch(63% 0.1356 268.0)",
+          "oklch(75% 0.1356 268.0)",
+          "oklch(85% 0.0924 268.0)",
+          "oklch(94% 0.0370 268.0)"
+        ]
+      },
+      "emerald-546-dark": {
+        "role": "tertiary",
+        "displayName": "546 nm Spectral Emerald — Dark",
+        "canonical": "oklch(74.2% 0.1331 155.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0626 155.1)",
+          "oklch(27% 0.1057 155.1)",
+          "oklch(39% 0.1331 155.1)",
+          "oklch(51% 0.1331 155.1)",
+          "oklch(63% 0.1331 155.1)",
+          "oklch(75% 0.1331 155.1)",
+          "oklch(85% 0.0908 155.1)",
+          "oklch(94% 0.0363 155.1)"
+        ]
+      },
+      "emerald-546-light": {
+        "role": "tertiary",
+        "displayName": "546 nm Spectral Emerald — Light",
+        "canonical": "oklch(49.1% 0.1061 156.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0499 156.6)",
+          "oklch(27% 0.0843 156.6)",
+          "oklch(39% 0.1061 156.6)",
+          "oklch(51% 0.1061 156.6)",
+          "oklch(63% 0.1061 156.6)",
+          "oklch(75% 0.1061 156.6)",
+          "oklch(85% 0.0724 156.6)",
+          "oklch(94% 0.0289 156.6)"
+        ]
+      },
+      "emerald-status-dark": {
+        "role": "tertiary",
+        "displayName": "546 nm Live Status Text — Dark",
+        "canonical": "oklch(80.7% 0.1147 155.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0540 155.6)",
+          "oklch(27% 0.0911 155.6)",
+          "oklch(39% 0.1147 155.6)",
+          "oklch(51% 0.1147 155.6)",
+          "oklch(63% 0.1147 155.6)",
+          "oklch(75% 0.1147 155.6)",
+          "oklch(85% 0.0782 155.6)",
+          "oklch(94% 0.0313 155.6)"
+        ]
+      },
+      "emerald-status-light": {
+        "role": "tertiary",
+        "displayName": "546 nm Live Status Text — Light",
+        "canonical": "oklch(41.9% 0.0912 156.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0429 156.1)",
+          "oklch(27% 0.0724 156.1)",
+          "oklch(39% 0.0912 156.1)",
+          "oklch(51% 0.0912 156.1)",
+          "oklch(63% 0.0912 156.1)",
+          "oklch(75% 0.0912 156.1)",
+          "oklch(85% 0.0622 156.1)",
+          "oklch(94% 0.0249 156.1)"
+        ]
+      },
+      "emerald-status-fill-dark": {
+        "role": "tertiary",
+        "displayName": "546 nm Live Status Fill — Dark",
+        "canonical": "oklch(27.2% 0.0333 159.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0157 159.1)",
+          "oklch(27% 0.0264 159.1)",
+          "oklch(39% 0.0333 159.1)",
+          "oklch(51% 0.0333 159.1)",
+          "oklch(63% 0.0333 159.1)",
+          "oklch(75% 0.0333 159.1)",
+          "oklch(85% 0.0227 159.1)",
+          "oklch(94% 0.0091 159.1)"
+        ]
+      },
+      "emerald-status-fill-light": {
+        "role": "tertiary",
+        "displayName": "546 nm Live Status Fill — Light",
+        "canonical": "oklch(93.8% 0.0207 161.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0098 161.5)",
+          "oklch(27% 0.0165 161.5)",
+          "oklch(39% 0.0207 161.5)",
+          "oklch(51% 0.0207 161.5)",
+          "oklch(63% 0.0207 161.5)",
+          "oklch(75% 0.0207 161.5)",
+          "oklch(85% 0.0141 161.5)",
+          "oklch(94% 0.0057 161.5)"
+        ]
+      },
+      "emerald-tick-light": {
+        "role": "tertiary",
+        "displayName": "546 nm Micro-Tick — Light",
+        "canonical": "oklch(59.1% 0.1318 155.9)",
+        "tonalRamp": [
+          "oklch(16% 0.0620 155.9)",
+          "oklch(27% 0.1047 155.9)",
+          "oklch(39% 0.1318 155.9)",
+          "oklch(51% 0.1318 155.9)",
+          "oklch(63% 0.1318 155.9)",
+          "oklch(75% 0.1318 155.9)",
+          "oklch(85% 0.0899 155.9)",
+          "oklch(94% 0.0360 155.9)"
+        ]
+      },
+      "ochre-615-dark": {
+        "role": "tertiary",
+        "displayName": "615 nm Amber-Ochre — Dark",
+        "canonical": "oklch(73.9% 0.1250 67.0)",
+        "tonalRamp": [
+          "oklch(16% 0.0588 67.0)",
+          "oklch(27% 0.0993 67.0)",
+          "oklch(39% 0.1250 67.0)",
+          "oklch(51% 0.1250 67.0)",
+          "oklch(63% 0.1250 67.0)",
+          "oklch(75% 0.1250 67.0)",
+          "oklch(85% 0.0852 67.0)",
+          "oklch(94% 0.0341 67.0)"
+        ]
+      },
+      "ochre-615-light": {
+        "role": "tertiary",
+        "displayName": "615 nm Amber-Ochre — Light",
+        "canonical": "oklch(50.6% 0.1155 59.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0543 59.4)",
+          "oklch(27% 0.0917 59.4)",
+          "oklch(39% 0.1155 59.4)",
+          "oklch(51% 0.1155 59.4)",
+          "oklch(63% 0.1155 59.4)",
+          "oklch(75% 0.1155 59.4)",
+          "oklch(85% 0.0787 59.4)",
+          "oklch(94% 0.0315 59.4)"
+        ]
+      },
+      "ochre-tick-light": {
+        "role": "tertiary",
+        "displayName": "615 nm Micro-Tick — Light",
+        "canonical": "oklch(64.7% 0.1416 63.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0667 63.4)",
+          "oklch(27% 0.1125 63.4)",
+          "oklch(39% 0.1416 63.4)",
+          "oklch(51% 0.1416 63.4)",
+          "oklch(63% 0.1416 63.4)",
+          "oklch(75% 0.1416 63.4)",
+          "oklch(85% 0.0966 63.4)",
+          "oklch(94% 0.0386 63.4)"
+        ]
+      },
+      "red-656-dark": {
+        "role": "tertiary",
+        "displayName": "656 nm Deep Red — Dark",
+        "canonical": "oklch(68.8% 0.1437 24.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0676 24.1)",
+          "oklch(27% 0.1141 24.1)",
+          "oklch(39% 0.1437 24.1)",
+          "oklch(51% 0.1437 24.1)",
+          "oklch(63% 0.1437 24.1)",
+          "oklch(75% 0.1437 24.1)",
+          "oklch(85% 0.0980 24.1)",
+          "oklch(94% 0.0392 24.1)"
+        ]
+      },
+      "red-656-light": {
+        "role": "tertiary",
+        "displayName": "656 nm Deep Red — Light",
+        "canonical": "oklch(49.2% 0.1571 26.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0739 26.6)",
+          "oklch(27% 0.1247 26.6)",
+          "oklch(39% 0.1571 26.6)",
+          "oklch(51% 0.1571 26.6)",
+          "oklch(63% 0.1571 26.6)",
+          "oklch(75% 0.1571 26.6)",
+          "oklch(85% 0.1071 26.6)",
+          "oklch(94% 0.0428 26.6)"
+        ]
+      },
+      "red-tick-light": {
+        "role": "tertiary",
+        "displayName": "656 nm Micro-Tick — Light",
+        "canonical": "oklch(56.2% 0.1797 26.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0846 26.7)",
+          "oklch(27% 0.1427 26.7)",
+          "oklch(39% 0.1797 26.7)",
+          "oklch(51% 0.1797 26.7)",
+          "oklch(63% 0.1797 26.7)",
+          "oklch(75% 0.1797 26.7)",
+          "oklch(85% 0.1226 26.7)",
+          "oklch(94% 0.0490 26.7)"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Charcoal Continuum Canvas — Dark",
+        "canonical": "oklch(18.5% 0.0026 145.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0012 145.5)",
+          "oklch(27% 0.0020 145.5)",
+          "oklch(39% 0.0026 145.5)",
+          "oklch(51% 0.0026 145.5)",
+          "oklch(63% 0.0026 145.5)",
+          "oklch(75% 0.0026 145.5)",
+          "oklch(85% 0.0017 145.5)",
+          "oklch(94% 0.0007 145.5)"
+        ]
+      },
+      "canvas-light": {
+        "role": "neutral",
+        "displayName": "Mineral-Bone Canvas — Light",
+        "canonical": "oklch(93.7% 0.0096 93.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0045 93.6)",
+          "oklch(27% 0.0076 93.6)",
+          "oklch(39% 0.0096 93.6)",
+          "oklch(51% 0.0096 93.6)",
+          "oklch(63% 0.0096 93.6)",
+          "oklch(75% 0.0096 93.6)",
+          "oklch(85% 0.0065 93.6)",
+          "oklch(94% 0.0026 93.6)"
+        ]
+      },
+      "shell-dark": {
+        "role": "neutral",
+        "displayName": "Stepped Shell Band — Dark",
+        "canonical": "oklch(21.0% 0.0049 145.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0023 145.4)",
+          "oklch(27% 0.0039 145.4)",
+          "oklch(39% 0.0049 145.4)",
+          "oklch(51% 0.0049 145.4)",
+          "oklch(63% 0.0049 145.4)",
+          "oklch(75% 0.0049 145.4)",
+          "oklch(85% 0.0034 145.4)",
+          "oklch(94% 0.0013 145.4)"
+        ]
+      },
+      "shell-light": {
+        "role": "neutral",
+        "displayName": "Stepped Shell Band — Light",
+        "canonical": "oklch(90.7% 0.0125 91.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0059 91.5)",
+          "oklch(27% 0.0100 91.5)",
+          "oklch(39% 0.0125 91.5)",
+          "oklch(51% 0.0125 91.5)",
+          "oklch(63% 0.0125 91.5)",
+          "oklch(75% 0.0125 91.5)",
+          "oklch(85% 0.0085 91.5)",
+          "oklch(94% 0.0034 91.5)"
+        ]
+      },
+      "panel-dark": {
+        "role": "neutral",
+        "displayName": "Matte Work Plate — Dark",
+        "canonical": "oklch(22.4% 0.0049 145.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0023 145.4)",
+          "oklch(27% 0.0039 145.4)",
+          "oklch(39% 0.0049 145.4)",
+          "oklch(51% 0.0049 145.4)",
+          "oklch(63% 0.0049 145.4)",
+          "oklch(75% 0.0049 145.4)",
+          "oklch(85% 0.0033 145.4)",
+          "oklch(94% 0.0013 145.4)"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Unbleached Mineral Plate — Light",
+        "canonical": "oklch(97.3% 0.0067 97.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0032 97.4)",
+          "oklch(27% 0.0053 97.4)",
+          "oklch(39% 0.0067 97.4)",
+          "oklch(51% 0.0067 97.4)",
+          "oklch(63% 0.0067 97.4)",
+          "oklch(75% 0.0067 97.4)",
+          "oklch(85% 0.0046 97.4)",
+          "oklch(94% 0.0018 97.4)"
+        ]
+      },
+      "selected-surface-dark": {
+        "role": "neutral",
+        "displayName": "Selected Calibration Plate — Dark",
+        "canonical": "oklch(26.9% 0.0078 128.8)",
+        "tonalRamp": [
+          "oklch(16% 0.0037 128.8)",
+          "oklch(27% 0.0062 128.8)",
+          "oklch(39% 0.0078 128.8)",
+          "oklch(51% 0.0078 128.8)",
+          "oklch(63% 0.0078 128.8)",
+          "oklch(75% 0.0078 128.8)",
+          "oklch(85% 0.0053 128.8)",
+          "oklch(94% 0.0021 128.8)"
+        ]
+      },
+      "selected-surface-light": {
+        "role": "neutral",
+        "displayName": "Selected Calibration Plate — Light",
+        "canonical": "oklch(99.1% 0.0041 91.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 91.4)",
+          "oklch(27% 0.0033 91.4)",
+          "oklch(39% 0.0041 91.4)",
+          "oklch(51% 0.0041 91.4)",
+          "oklch(63% 0.0041 91.4)",
+          "oklch(75% 0.0041 91.4)",
+          "oklch(85% 0.0028 91.4)",
+          "oklch(94% 0.0011 91.4)"
+        ]
+      },
+      "control-fill-dark": {
+        "role": "neutral",
+        "displayName": "589 nm Sodium Wash Plate — Dark",
+        "canonical": "oklch(24.8% 0.0152 89.9)",
+        "tonalRamp": [
+          "oklch(16% 0.0071 89.9)",
+          "oklch(27% 0.0121 89.9)",
+          "oklch(39% 0.0152 89.9)",
+          "oklch(51% 0.0152 89.9)",
+          "oklch(63% 0.0152 89.9)",
+          "oklch(75% 0.0152 89.9)",
+          "oklch(85% 0.0103 89.9)",
+          "oklch(94% 0.0041 89.9)"
+        ]
+      },
+      "control-fill-light": {
+        "role": "neutral",
+        "displayName": "589 nm Sodium Wash Plate — Light",
+        "canonical": "oklch(95.5% 0.0234 90.8)",
+        "tonalRamp": [
+          "oklch(16% 0.0110 90.8)",
+          "oklch(27% 0.0186 90.8)",
+          "oklch(39% 0.0234 90.8)",
+          "oklch(51% 0.0234 90.8)",
+          "oklch(63% 0.0234 90.8)",
+          "oklch(75% 0.0234 90.8)",
+          "oklch(85% 0.0159 90.8)",
+          "oklch(94% 0.0064 90.8)"
+        ]
+      },
+      "inset-dark": {
+        "role": "neutral",
+        "displayName": "Recessed Well — Dark",
+        "canonical": "rgb(224 220 210 / 6.5%)",
+        "tonalRamp": [
+          "oklch(16% 0.0067 88.7)",
+          "oklch(27% 0.0113 88.7)",
+          "oklch(39% 0.0142 88.7)",
+          "oklch(51% 0.0142 88.7)",
+          "oklch(63% 0.0142 88.7)",
+          "oklch(75% 0.0142 88.7)",
+          "oklch(85% 0.0097 88.7)",
+          "oklch(94% 0.0039 88.7)"
+        ]
+      },
+      "inset-light": {
+        "role": "neutral",
+        "displayName": "Recessed Well — Light",
+        "canonical": "rgb(28 29 27 / 5.5%)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "panel-border-dark": {
+        "role": "neutral",
+        "displayName": "0.5 pt Mineral Hairline — Dark",
+        "canonical": "rgb(224 220 210 / 11%)",
+        "tonalRamp": [
+          "oklch(16% 0.0067 88.7)",
+          "oklch(27% 0.0113 88.7)",
+          "oklch(39% 0.0142 88.7)",
+          "oklch(51% 0.0142 88.7)",
+          "oklch(63% 0.0142 88.7)",
+          "oklch(75% 0.0142 88.7)",
+          "oklch(85% 0.0097 88.7)",
+          "oklch(94% 0.0039 88.7)"
+        ]
+      },
+      "panel-border-light": {
+        "role": "neutral",
+        "displayName": "0.5 pt Mineral Hairline — Light",
+        "canonical": "rgb(28 29 27 / 11%)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "strong-border-dark": {
+        "role": "neutral",
+        "displayName": "Structural Hairline — Dark",
+        "canonical": "rgb(224 220 210 / 20%)",
+        "tonalRamp": [
+          "oklch(16% 0.0067 88.7)",
+          "oklch(27% 0.0113 88.7)",
+          "oklch(39% 0.0142 88.7)",
+          "oklch(51% 0.0142 88.7)",
+          "oklch(63% 0.0142 88.7)",
+          "oklch(75% 0.0142 88.7)",
+          "oklch(85% 0.0097 88.7)",
+          "oklch(94% 0.0039 88.7)"
+        ]
+      },
+      "strong-border-light": {
+        "role": "neutral",
+        "displayName": "Structural Hairline — Light",
+        "canonical": "rgb(28 29 27 / 18%)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "chart-grid-dark": {
+        "role": "neutral",
+        "displayName": "Chart Dashed Gridline — Dark",
+        "canonical": "rgb(224 220 210 / 9%)",
+        "tonalRamp": [
+          "oklch(16% 0.0067 88.7)",
+          "oklch(27% 0.0113 88.7)",
+          "oklch(39% 0.0142 88.7)",
+          "oklch(51% 0.0142 88.7)",
+          "oklch(63% 0.0142 88.7)",
+          "oklch(75% 0.0142 88.7)",
+          "oklch(85% 0.0097 88.7)",
+          "oklch(94% 0.0039 88.7)"
+        ]
+      },
+      "chart-grid-light": {
+        "role": "neutral",
+        "displayName": "Chart Dashed Gridline — Light",
+        "canonical": "rgb(28 29 27 / 9%)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "switch-off-track-dark": {
+        "role": "neutral",
+        "displayName": "Switch Off Track — Dark",
+        "canonical": "rgb(224 220 210 / 16%)",
+        "tonalRamp": [
+          "oklch(16% 0.0067 88.7)",
+          "oklch(27% 0.0113 88.7)",
+          "oklch(39% 0.0142 88.7)",
+          "oklch(51% 0.0142 88.7)",
+          "oklch(63% 0.0142 88.7)",
+          "oklch(75% 0.0142 88.7)",
+          "oklch(85% 0.0097 88.7)",
+          "oklch(94% 0.0039 88.7)"
+        ]
+      },
+      "switch-off-track-light": {
+        "role": "neutral",
+        "displayName": "Switch Off Track — Light",
+        "canonical": "rgb(28 29 27 / 16%)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "ink-primary-dark": {
+        "role": "neutral",
+        "displayName": "Warm Bone Ink — Dark",
+        "canonical": "oklch(92.5% 0.0141 88.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0066 88.7)",
+          "oklch(27% 0.0112 88.7)",
+          "oklch(39% 0.0141 88.7)",
+          "oklch(51% 0.0141 88.7)",
+          "oklch(63% 0.0141 88.7)",
+          "oklch(75% 0.0141 88.7)",
+          "oklch(85% 0.0096 88.7)",
+          "oklch(94% 0.0038 88.7)"
+        ]
+      },
+      "ink-primary-light": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink — Light",
+        "canonical": "oklch(22.5% 0.0041 128.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0019 128.7)",
+          "oklch(27% 0.0032 128.7)",
+          "oklch(39% 0.0041 128.7)",
+          "oklch(51% 0.0041 128.7)",
+          "oklch(63% 0.0041 128.7)",
+          "oklch(75% 0.0041 128.7)",
+          "oklch(85% 0.0028 128.7)",
+          "oklch(94% 0.0011 128.7)"
+        ]
+      },
+      "ink-secondary-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Continuum Ink — Dark",
+        "canonical": "oklch(67.6% 0.0135 91.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0063 91.6)",
+          "oklch(27% 0.0107 91.6)",
+          "oklch(39% 0.0135 91.6)",
+          "oklch(51% 0.0135 91.6)",
+          "oklch(63% 0.0135 91.6)",
+          "oklch(75% 0.0135 91.6)",
+          "oklch(85% 0.0092 91.6)",
+          "oklch(94% 0.0037 91.6)"
+        ]
+      },
+      "ink-secondary-light": {
+        "role": "neutral",
+        "displayName": "Secondary Continuum Ink — Light",
+        "canonical": "oklch(45.9% 0.0096 99.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0045 99.1)",
+          "oklch(27% 0.0076 99.1)",
+          "oklch(39% 0.0096 99.1)",
+          "oklch(51% 0.0096 99.1)",
+          "oklch(63% 0.0096 99.1)",
+          "oklch(75% 0.0096 99.1)",
+          "oklch(85% 0.0066 99.1)",
+          "oklch(94% 0.0026 99.1)"
+        ]
+      },
+      "ink-tertiary-dark": {
+        "role": "neutral",
+        "displayName": "Tertiary Continuum Ink — Dark",
+        "canonical": "oklch(52.1% 0.0114 87.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0054 87.5)",
+          "oklch(27% 0.0091 87.5)",
+          "oklch(39% 0.0114 87.5)",
+          "oklch(51% 0.0114 87.5)",
+          "oklch(63% 0.0114 87.5)",
+          "oklch(75% 0.0114 87.5)",
+          "oklch(85% 0.0078 87.5)",
+          "oklch(94% 0.0031 87.5)"
+        ]
+      },
+      "ink-tertiary-light": {
+        "role": "neutral",
+        "displayName": "Tertiary Continuum Ink — Light",
+        "canonical": "oklch(60.6% 0.0121 95.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0057 95.3)",
+          "oklch(27% 0.0096 95.3)",
+          "oklch(39% 0.0121 95.3)",
+          "oklch(51% 0.0121 95.3)",
+          "oklch(63% 0.0121 95.3)",
+          "oklch(75% 0.0121 95.3)",
+          "oklch(85% 0.0082 95.3)",
+          "oklch(94% 0.0033 95.3)"
+        ]
+      },
+      "chart-label-dark": {
+        "role": "neutral",
+        "displayName": "Opaque Chart Label — Dark",
+        "canonical": "oklch(65.7% 0.0135 91.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0064 91.6)",
+          "oklch(27% 0.0108 91.6)",
+          "oklch(39% 0.0135 91.6)",
+          "oklch(51% 0.0135 91.6)",
+          "oklch(63% 0.0135 91.6)",
+          "oklch(75% 0.0135 91.6)",
+          "oklch(85% 0.0092 91.6)",
+          "oklch(94% 0.0037 91.6)"
+        ]
+      },
+      "switch-knob-on-dark": {
+        "role": "neutral",
+        "displayName": "Switch Knob On — Dark",
+        "canonical": "oklch(19.4% 0.0025 145.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0012 145.5)",
+          "oklch(27% 0.0020 145.5)",
+          "oklch(39% 0.0025 145.5)",
+          "oklch(51% 0.0025 145.5)",
+          "oklch(63% 0.0025 145.5)",
+          "oklch(75% 0.0025 145.5)",
+          "oklch(85% 0.0017 145.5)",
+          "oklch(94% 0.0007 145.5)"
+        ]
+      },
+      "switch-knob-on-light": {
+        "role": "neutral",
+        "displayName": "Switch Knob — Light",
+        "canonical": "oklch(98.5% 0.0069 88.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0033 88.6)",
+          "oklch(27% 0.0055 88.6)",
+          "oklch(39% 0.0069 88.6)",
+          "oklch(51% 0.0069 88.6)",
+          "oklch(63% 0.0069 88.6)",
+          "oklch(75% 0.0069 88.6)",
+          "oklch(85% 0.0047 88.6)",
+          "oklch(94% 0.0019 88.6)"
+        ]
+      },
+      "switch-knob-off-dark": {
+        "role": "neutral",
+        "displayName": "Switch Knob Off — Dark",
+        "canonical": "oklch(80.8% 0.0158 90.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0075 90.3)",
+          "oklch(27% 0.0126 90.3)",
+          "oklch(39% 0.0158 90.3)",
+          "oklch(51% 0.0158 90.3)",
+          "oklch(63% 0.0158 90.3)",
+          "oklch(75% 0.0158 90.3)",
+          "oklch(85% 0.0108 90.3)",
+          "oklch(94% 0.0043 90.3)"
+        ]
+      }
     },
     "typographyMeta": {
-      "title": { "displayName": "System title", "purpose": "SwiftUI headline or callout semibold; semantic sizes remain platform-resolved." },
-      "body": { "displayName": "System body", "purpose": "SwiftUI callout for rows, node names, and route content; no custom body font or line metrics." },
-      "label": { "displayName": "System label", "purpose": "Medium caption and caption2 labels; semantic sizes remain platform-resolved." },
-      "speed": { "displayName": "Home speed", "purpose": "Rounded semibold system numerals with monospacedDigit; Home explicitly requests 20 pt." },
-      "metric": { "displayName": "Traffic facts", "purpose": "Rounded medium system numerals with monospacedDigit for connection, memory, total, and port values." },
-      "latency": { "displayName": "Compact live numeral", "purpose": "Rounded medium system numerals with monospacedDigit for default latency, compact routes, and non-Home header speeds." }
+      "title": {
+        "displayName": "Header & Modal Title",
+        "purpose": "13.5 pt semibold macOS system SF Pro for the header wordmark and ConfirmationOverlay titles."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "13 pt semibold SF Pro for proxy group and profile card headings; ToggleTile uses 12.5 pt semibold."
+      },
+      "body": {
+        "displayName": "System Body",
+        "purpose": "SwiftUI .callout regular SF Pro for settings rows, rule match payloads, empty states, and confirmation copy."
+      },
+      "toolbar": {
+        "displayName": "Toolbar & Inline Action",
+        "purpose": "Theme.toolbarFont (12 pt medium SF Pro) for tab toolbars, SubpageHeader actions, and SettingsActionStyle buttons."
+      },
+      "section-label": {
+        "displayName": "Section Label",
+        "purpose": "11 pt semibold SF Pro for PanelSection headers, rule preview headers, and RuleSetContentsSection titles."
+      },
+      "label": {
+        "displayName": "Compact UI Label",
+        "purpose": "10.5 pt medium SF Pro for tab titles, SpeedReadout labels, and toggle subtitles; Tags and StatusBadge use 10 pt medium."
+      },
+      "speed": {
+        "displayName": "Live Throughput Speed",
+        "purpose": "18 pt semibold monospaced tabular numerals (Theme.numeral) on Home TrafficPanel (SpeedReadout defaults to 19 pt)."
+      },
+      "metric": {
+        "displayName": "Telemetry Metric",
+        "purpose": "11.5 pt medium monospaced tabular numerals for 4-column traffic facts and toolbar counts."
+      },
+      "latency": {
+        "displayName": "Latency & Compact Numeral",
+        "purpose": "10.5 pt medium monospaced tabular numerals for LatencyLabel (10 pt regular for proxy address, rule ordinals, timestamps, usage)."
+      }
     },
     "shadows": [
-      { "name": "raised-panel", "value": ".shadow(color: .black.opacity(0.06), radius: 3, y: 1)", "purpose": "Native SwiftUI PanelBackground shadow; browser specimens use a representative CSS equivalent, not an exact renderer conversion." },
-      { "name": "compact-raised-surface", "value": ".shadow(color: .black.opacity(0.05), radius: 2, y: 1)", "purpose": "Native SwiftUI action-tile and PanelSection shadow." }
+      {
+        "name": "modal-overlay",
+        "value": ".shadow(color: Color(nsColor: .shadowColor).opacity(0.22), radius: 16, y: 6)",
+        "purpose": "Native SwiftUI ConfirmationOverlay card shadow above the 78% canvas scrim. Resting cards and panels have zero shadow."
+      },
+      {
+        "name": "toast-overlay",
+        "value": ".shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 10, y: 3)",
+        "purpose": "Native SwiftUI ToastView bottom-edge confirmation shadow. Resting surfaces remain completely flat."
+      }
     ],
     "motion": [
-      { "name": "press-feedback", "value": ".easeOut(duration: 0.12)", "purpose": "PressableStyle: scale 0.98 and opacity 0.85 when pressed; Reduce Motion disables scaling and animation, retaining opacity feedback." },
-      { "name": "hover-feedback", "value": ".easeOut(duration: 0.12)", "purpose": "HoverHighlight: primary-color overlay at 0.045 opacity; Reduce Motion disables animation." },
-      { "name": "toggle-fill-change", "value": ".easeOut(duration: 0.18)", "purpose": "ToggleTile on/off animation; disabled when accessibilityReduceMotion is enabled." },
-      { "name": "speed-numeric-transition", "value": ".contentTransition(.numericText())", "purpose": "SpeedReadout numeric text changes; no custom duration is defined." },
-      { "name": "chart-history-count", "value": ".animation(nil, value: points.count)", "purpose": "TrafficChart explicitly disables animation triggered by history-count changes." }
+      {
+        "name": "tab-rail-glide",
+        "value": ".spring(response: 0.26, dampingFraction: 0.86)",
+        "purpose": "MenuPanel doubled 589 nm bottom calibration rule gliding across tabs via matchedGeometryEffect; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "mode-thumb-glide",
+        "value": ".spring(response: 0.24, dampingFraction: 0.86)",
+        "purpose": "ModePicker and AppearancePicker sliding selectedSurface thumb via matchedGeometryEffect; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "press-damping",
+        "value": ".easeOut(duration: 0.11)",
+        "purpose": "PressableStyle (scale 0.985, opacity 0.84) and SettingsActionStyle (scale 0.975); Reduce Motion disables scaling and animation, retaining opacity feedback."
+      },
+      {
+        "name": "hover-highlight",
+        "value": ".easeOut(duration: 0.12)",
+        "purpose": "HoverHighlight (inkPrimary 4.5% overlay), HeaderAction, ToolbarActionStyle, and HeaderProxyCopyButton hover states; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "switch-toggle",
+        "value": ".easeOut(duration: 0.16)",
+        "purpose": "SettingsSwitchStyle mechanical square-chamfered knob slide; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "toggle-plate-emission",
+        "value": ".easeOut(duration: 0.18)",
+        "purpose": "ToggleTile EmissionBar activation and left-to-right spectral gradient wash transition; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "tab-and-toast-fade",
+        "value": ".easeOut(duration: 0.18)",
+        "purpose": "MenuPanel tab content crossfade and ToastView bottom enter/exit (falls back to 0.12 s opacity-only under accessibilityReduceMotion)."
+      },
+      {
+        "name": "process-share-gauge",
+        "value": ".easeOut(duration: 0.20)",
+        "purpose": "TopProcessesPanel 1.5 pt bottom-edge proportional spectral share bar width transition; disabled under accessibilityReduceMotion."
+      },
+      {
+        "name": "numeric-tick",
+        "value": ".contentTransition(.numericText())",
+        "purpose": "SpeedReadout and TopProcessesPanel tabular speed numeral updates."
+      },
+      {
+        "name": "chart-history-static",
+        "value": ".animation(nil, value: points.count)",
+        "purpose": "TrafficChart explicitly disables layout/series animation when the rolling sample count grows."
+      }
     ],
     "breakpoints": []
   },
   "components": [
     {
-      "name": "Toggle tile — on (representative native equivalent)",
+      "name": "Toggle plate — System Proxy on (589 nm, representative browser equivalent)",
       "kind": "button",
       "refersTo": "toggle-tile",
-      "description": "Representative rendered equivalent of ToggleTile, not shipping SwiftUI source. Enabled surfaces use a solid orange gradient (#D45218 to #C24612) with white title, status and glyph, a 20% white icon circle and a soft accent shadow, in both appearances. Native ThemeTests verify at least 4.5:1 contrast in both appearances. Inline SVG stands in for SF Symbols; browser pixels approximate native points. Focus behavior is illustrative and the on/off transition is not simulated.",
-      "html": "<button class=\"ds-toggle-on\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-toggle-on-icon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M2 8h12M8 2c-3 3-3 9 0 12 3-3 3-9 0-12Z\"/></svg></span><span class=\"ds-toggle-on-copy\"><strong>系统代理</strong><span>已开启</span></span></button>",
-      "css": ".ds-toggle-on{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:10px;padding:10px 12px;background:linear-gradient(#D45218,#C24612);box-shadow:0 2px 10px rgb(245 123 63 / 28%);color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;transition:transform .12s ease-out,opacity .12s ease-out}.ds-toggle-on-icon{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:50%;background:rgb(255 255 255 / 20%);color:#FFFFFF}.ds-toggle-on-copy{display:flex;flex-direction:column;gap:1px}.ds-toggle-on-copy strong{font-size:13px;font-weight:600}.ds-toggle-on-copy>span{font-size:11px}.ds-toggle-on:hover{cursor:pointer}.ds-toggle-on:focus-visible{outline:auto;outline-offset:2px}.ds-toggle-on:active{transform:scale(.98);opacity:.85}.ds-toggle-on:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.ds-toggle-on{transition:none}.ds-toggle-on:active{transform:none}}"
+      "description": "Representative browser HTML/CSS equivalent of ToggleTile (System Proxy enabled), not shipping SwiftUI code. Uses doubled 589 nm Sodium Gold EmissionBar, left-to-right optical wash over matte panel surface, and 0.85 pt active border. Inline SVG substitutes for SF Symbol.",
+      "html": "<button class=\"ds-toggle-589\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-em-double\" aria-hidden=\"true\"><i></i><i></i></span><span class=\"ds-toggle-copy\"><strong>系统代理</strong><span>已开启</span></span><svg class=\"ds-toggle-ico\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M2 8h12M8 2c-2.6 2.6-2.6 9.4 0 12 2.6-2.6 2.6-9.4 0-12Z\"/></svg></button>",
+      "css": ".ds-toggle-589{display:flex;align-items:center;gap:9px;width:162px;padding:9px 10px;border-radius:4px;border:0.85px solid rgb(226 188 82 / 44%);background:linear-gradient(90deg,rgb(226 188 82 / 18%) 0%,rgb(226 188 82 / 1.5%) 72%),#1a1c1a;color:#eae6dc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer;transition:transform .11s ease-out,opacity .11s ease-out,background .18s ease-out}.ds-em-double{display:flex;gap:1.5px;height:26px;flex-shrink:0}.ds-em-double i{display:block;width:1.5px;height:100%;border-radius:.75px;background:#e2bc52}.ds-em-double i:last-child{opacity:.82}.ds-toggle-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.ds-toggle-copy strong{font-size:12.5px;font-weight:600;color:#eae6dc}.ds-toggle-copy span{font-size:10.5px;font-weight:500;color:#e8c663}.ds-toggle-ico{color:#e8c663;flex-shrink:0}.ds-toggle-589:hover{filter:brightness(1.06)}.ds-toggle-589:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}.ds-toggle-589:active{transform:scale(.985);opacity:.84}@media(prefers-color-scheme:light){.ds-toggle-589{border-color:rgb(176 133 24 / 50%);background:linear-gradient(90deg,rgb(176 133 24 / 15%) 0%,rgb(176 133 24 / 1.5%) 72%),#f7f6f1;color:#1b1c1a}.ds-em-double i{background:#b08518}.ds-toggle-copy strong{color:#1b1c1a}.ds-toggle-copy span,.ds-toggle-ico{color:#7d5b08}}@media(prefers-reduced-motion:reduce){.ds-toggle-589{transition:none}.ds-toggle-589:active{transform:none}}"
     },
     {
-      "name": "Toggle tile — off (representative native equivalent)",
+      "name": "Toggle plate — TUN on (546 nm, representative browser equivalent)",
       "kind": "button",
       "refersTo": "toggle-tile",
-      "description": "Representative rendered equivalent of inactive ToggleTile. Neutral fills are extracted; browser semantic text, font metrics, focus, and SVG are platform approximations, not new source tokens. Not shipping HTML.",
-      "html": "<button class=\"ds-toggle-off\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-toggle-off-icon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M8 1 14 4v4c0 3-3 5-6 7-3-2-6-4-6-7V4Z\"/></svg></span><span class=\"ds-toggle-off-copy\"><strong>TUN</strong><span>已关闭</span></span></button>",
-      "css": ".ds-toggle-off{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:10px;padding:10px 12px;background:rgb(0% 0% 0% / 4%);color:CanvasText;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;transition:transform .12s ease-out,opacity .12s ease-out}.ds-toggle-off-icon{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:50%;background:rgb(0% 0% 0% / 4%)}.ds-toggle-off-copy{display:flex;flex-direction:column;gap:1px}.ds-toggle-off-copy strong{font-size:13px;font-weight:600}.ds-toggle-off-copy>span{font-size:11px;color:GrayText}.ds-toggle-off:hover{cursor:pointer}.ds-toggle-off:focus-visible{outline:auto;outline-offset:2px}.ds-toggle-off:active{transform:scale(.98);opacity:.85}.ds-toggle-off:disabled{opacity:.5;cursor:default}@media(prefers-color-scheme:dark){.ds-toggle-off,.ds-toggle-off-icon{background:rgb(100% 100% 100% / 6%)}}@media(prefers-reduced-motion:reduce){.ds-toggle-off{transition:none}.ds-toggle-off:active{transform:none}}"
+      "description": "Representative browser HTML/CSS equivalent of ToggleTile (TUN enabled), not shipping SwiftUI code. Uses single 546 nm Emerald EmissionBar, directional emerald wash, and 0.85 pt border. Inline SVG substitutes for SF Symbol.",
+      "html": "<button class=\"ds-toggle-546\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-em-single\" aria-hidden=\"true\"></span><span class=\"ds-toggle-546-copy\"><strong>TUN</strong><span>已开启</span></span><svg class=\"ds-toggle-546-ico\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><path d=\"M8 1.5 13.5 4v4c0 3.2-2.4 5.2-5.5 6.5C4.9 13.2 2.5 11.2 2.5 8V4L8 1.5Z\"/><path d=\"M8 1.5v13\" opacity=\".5\"/></svg></button>",
+      "css": ".ds-toggle-546{display:flex;align-items:center;gap:9px;width:162px;padding:9px 10px;border-radius:4px;border:0.85px solid rgb(92 196 134 / 44%);background:linear-gradient(90deg,rgb(92 196 134 / 18%) 0%,rgb(92 196 134 / 1.5%) 72%),#1a1c1a;color:#eae6dc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer;transition:transform .11s ease-out,opacity .11s ease-out,background .18s ease-out}.ds-em-single{width:1.5px;height:26px;border-radius:.75px;background:#5cc486;flex-shrink:0}.ds-toggle-546-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.ds-toggle-546-copy strong{font-size:12.5px;font-weight:600;color:#eae6dc}.ds-toggle-546-copy span{font-size:10.5px;font-weight:500;color:#5cc486}.ds-toggle-546-ico{color:#5cc486;flex-shrink:0}.ds-toggle-546:hover{filter:brightness(1.06)}.ds-toggle-546:focus-visible{outline:1.5px solid #5cc486;outline-offset:2px}.ds-toggle-546:active{transform:scale(.985);opacity:.84}@media(prefers-color-scheme:light){.ds-toggle-546{border-color:rgb(27 114 71 / 50%);background:linear-gradient(90deg,rgb(27 114 71 / 15%) 0%,rgb(27 114 71 / 1.5%) 72%),#f7f6f1;color:#1b1c1a}.ds-em-single{background:#1b7247}.ds-toggle-546-copy strong{color:#1b1c1a}.ds-toggle-546-copy span,.ds-toggle-546-ico{color:#1b7247}}@media(prefers-reduced-motion:reduce){.ds-toggle-546{transition:none}.ds-toggle-546:active{transform:none}}"
     },
     {
-      "name": "Action tile (representative native equivalent)",
+      "name": "Inline settings action & mechanical switch (representative browser equivalent)",
       "kind": "button",
-      "refersTo": "action-tile",
-      "description": "Representative rendered equivalent of a Home action tile. Browser shadow, SF Symbol substitute, semantic text, and focus are approximations; the specimen has no network action and is not shipping source.",
-      "html": "<button class=\"ds-action\" type=\"button\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"2.5\" width=\"13\" height=\"11\" rx=\"1.5\"/><path d=\"m4 6 2 2-2 2m4 0h3\"/></svg><span>复制代理命令</span></button>",
-      "css": ".ds-action{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:9px 0;border:0;border-radius:10px;background:rgb(100% 100% 100%);color:CanvasText;box-shadow:0 1px 2px rgb(0% 0% 0% / 5%);font:10px -apple-system,BlinkMacSystemFont,sans-serif;transition:transform .12s ease-out,opacity .12s ease-out}.ds-action::after{content:'';position:absolute;inset:0;border-radius:10px;background:currentColor;opacity:0;pointer-events:none;transition:opacity .12s ease-out}.ds-action:hover::after{opacity:.045}.ds-action:focus-visible{outline:auto;outline-offset:2px}.ds-action:active{transform:scale(.98);opacity:.85}.ds-action:disabled{opacity:.45}@media(prefers-color-scheme:dark){.ds-action{background:rgb(16.5% 16.8% 18%)}}@media(prefers-reduced-motion:reduce){.ds-action,.ds-action::after{transition:none}.ds-action:active{transform:none}}"
+      "refersTo": "settings-action",
+      "description": "Representative browser HTML/CSS equivalent of SettingsActionStyle paired with SettingsSwitchStyle, not shipping SwiftUI code. Illustrates 589 nm Sodium controlFill action button and 32x18 pt mechanical switch with square-chamfered 12x12 pt knob.",
+      "html": "<div class=\"ds-settings-pair\"><button class=\"ds-action-btn\" type=\"button\">全部更新</button><button class=\"ds-mech-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"接管系统 DNS\"><i></i></button></div>",
+      "css": ".ds-settings-pair{display:inline-flex;align-items:center;gap:12px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}.ds-action-btn{padding:3.5px 9px;border-radius:3px;border:0.75px solid rgb(226 188 82 / 42%);background:#242119;color:#e8c663;font-size:12px;font-weight:500;cursor:pointer;transition:transform .11s ease-out,background .11s ease-out}.ds-action-btn:hover{background:rgb(226 188 82 / 14%)}.ds-action-btn:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}.ds-action-btn:active{transform:scale(.975)}.ds-mech-switch{display:flex;align-items:center;justify-content:flex-end;width:32px;height:18px;padding:3px;border-radius:4.5px;border:0.5px solid rgb(226 188 82 / 35%);background:#e2bc52;cursor:pointer;transition:background .16s ease-out}.ds-mech-switch i{display:block;width:12px;height:12px;border-radius:2.5px;background:#141514}.ds-mech-switch:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}@media(prefers-color-scheme:light){.ds-action-btn{border-color:rgb(176 133 24 / 42%);background:#f6f0df;color:#7d5b08}.ds-mech-switch{border-color:rgb(176 133 24 / 35%);background:#b08518}.ds-mech-switch i{background:#fcfaf5}}@media(prefers-reduced-motion:reduce){.ds-action-btn,.ds-mech-switch{transition:none}.ds-action-btn:active{transform:none}}"
     },
     {
-      "name": "Tab navigation (representative native equivalent)",
+      "name": "Stepped shell 5-tab bar with doubled 589 nm rule (representative browser equivalent)",
       "kind": "nav",
-      "refersTo": "tab",
-      "description": "Representative rendered equivalent of the five panel tabs; selected state is static. Inline SVGs approximate SF Symbols. Browser semantic colors, focus, and caption metrics do not define shipping tokens. Native source additionally supplies Command–1 through Command–5.",
-      "html": "<nav class=\"ds-tabs\" aria-label=\"面板导航\"><button class=\"ds-tab\" type=\"button\" aria-current=\"page\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><path d=\"M2 13a7 7 0 1 1 12 0M8 9l3-4\"/></svg><span>首页</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M2 8h12M8 2c-3 3-3 9 0 12 3-3 3-9 0-12Z\"/></svg><span>代理</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><path d=\"M4 1h6l3 3v11H4ZM10 1v4h3M6 8h5M6 11h5\"/></svg><span>配置</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><rect x=\"1\" y=\"2\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M4 5h1m2 0h5M4 8h1m2 0h5M4 11h1m2 0h5\"/></svg><span>规则</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M8 1v3m0 8v3M1 8h3m8 0h3M3 3l2 2m6 6 2 2M3 13l2-2m6-6 2-2\"/></svg><span>设置</span></button></nav>",
-      "css": ".ds-tabs{display:flex;gap:4px}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 0;border:0;border-radius:10px;background:transparent;color:GrayText;font:500 10px -apple-system,BlinkMacSystemFont,sans-serif;transition:transform .12s ease-out,opacity .12s ease-out}.ds-tab[aria-current=page]{color:#FFFFFF;background:linear-gradient(#D45218,#C24612)}.ds-tab:hover{cursor:pointer}.ds-tab:focus-visible{outline:auto;outline-offset:2px}.ds-tab:active{transform:scale(.98);opacity:.85}@media(prefers-reduced-motion:reduce){.ds-tab{transition:none}.ds-tab:active{transform:none}}"
+      "refersTo": "tab-item",
+      "description": "Representative browser HTML/CSS equivalent of MenuPanel's flush 5-tab bar inside Theme.shell, not shipping SwiftUI code. Active tab renders the signature doubled 589 nm bottom calibration rule. Inline SVGs substitute for SF Symbols.",
+      "html": "<nav class=\"ds-tabbar\" aria-label=\"面板导航\"><button class=\"ds-tab\" type=\"button\" aria-current=\"page\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><path d=\"M2.5 12.5a6.5 6.5 0 1 1 11 0M8 8.5l2.8-3.5\"/></svg><span>首页</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"5.8\"/><path d=\"M2.2 8h11.6M8 2.2c-2.5 2.5-2.5 9.1 0 11.6 2.5-2.5 2.5-9.1 0-11.6Z\"/></svg><span>策略</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><path d=\"M4 1.8h5.5L12.5 5v9.2H4Z\"/><path d=\"M9.5 1.8V5h3M6 8.2h4.5M6 11h4.5\"/></svg><span>配置</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.5\"/><path d=\"M4.5 5.5h7M4.5 8h7M4.5 10.5h5\"/></svg><span>规则</span></button><button class=\"ds-tab\" type=\"button\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"2.6\"/><path d=\"M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M3.8 12.2l1.4-1.4M10.8 5.2l1.4-1.4\"/></svg><span>设置</span></button></nav>",
+      "css": ".ds-tabbar{display:flex;width:360px;background:#171917;border-bottom:0.5px solid rgb(224 220 210 / 20%);font-family:-apple-system,BlinkMacSystemFont,sans-serif}.ds-tab{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 8px;border:0;background:transparent;color:#9a978e;font-size:10.5px;font-weight:500;cursor:pointer;transition:background .12s ease-out,opacity .11s ease-out}.ds-tab:hover:not([aria-current=page]){background:rgb(234 230 220 / 4.5%)}.ds-tab:focus-visible{outline:1.5px solid #e2bc52;outline-offset:-2px}.ds-tab:active{opacity:.84}.ds-tab[aria-current=page]{background:rgb(226 188 82 / 8%);color:#eae6dc;font-weight:600}.ds-tab[aria-current=page] svg{color:#e8c663}.ds-tab[aria-current=page]::before{content:'';position:absolute;left:10px;right:10px;bottom:2.5px;height:0.5px;background:rgb(226 188 82 / 45%)}.ds-tab[aria-current=page]::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:1.5px;background:#e2bc52}@media(prefers-color-scheme:light){.ds-tabbar{background:#e3e0d7;border-bottom-color:rgb(28 29 27 / 18%)}.ds-tab{color:#595852}.ds-tab:hover:not([aria-current=page]){background:rgb(27 28 26 / 4.5%)}.ds-tab[aria-current=page]{background:rgb(253 252 249 / 86%);color:#1b1c1a}.ds-tab[aria-current=page] svg{color:#7d5b08}.ds-tab[aria-current=page]::before{background:rgb(176 133 24 / 45%)}.ds-tab[aria-current=page]::after{background:#b08518}}@media(prefers-reduced-motion:reduce){.ds-tab{transition:none}}"
     },
     {
-      "name": "Node search field (representative native equivalent)",
+      "name": "Mode rail & search field (representative browser equivalent)",
       "kind": "input",
-      "description": "Representative rendered equivalent of the native rounded-border TextField shown for groups with more than ten members. This deliberately uses a browser-native field: its border, radius, focus, and metrics are not extracted custom SwiftUI tokens. No custom error or focus system is implied.",
-      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"搜索节点\" placeholder=\"搜索节点\">",
-      "css": ".ds-search{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:100%;color:CanvasText;background:Field}.ds-search:hover{cursor:text}.ds-search:focus-visible{outline:auto}"
+      "refersTo": "search-field",
+      "description": "Representative browser HTML/CSS equivalent of ModePicker and PanelSearchField, not shipping SwiftUI code. Shows Theme.inset recessed wells, 0.5 pt mineral hairlines, and 589 nm bordered selectedSurface mode thumb.",
+      "html": "<div class=\"ds-inputs\"><div class=\"ds-mode-rail\" role=\"radiogroup\" aria-label=\"代理模式\"><button class=\"ds-mode-btn\" type=\"button\" aria-checked=\"true\">规则</button><button class=\"ds-mode-btn\" type=\"button\" aria-checked=\"false\">全局</button><button class=\"ds-mode-btn\" type=\"button\" aria-checked=\"false\">直连</button></div><label class=\"ds-search-box\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.8\"/><path d=\"m10.8 10.8 3.2 3.2\"/></svg><input type=\"search\" placeholder=\"搜索规则内容、类型或策略\" aria-label=\"搜索规则\"></label></div>",
+      "css": ".ds-inputs{display:flex;flex-direction:column;gap:8px;width:332px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}.ds-mode-rail{display:flex;gap:2.5px;padding:2.5px;border-radius:4px;border:0.5px solid rgb(224 220 210 / 11%);background:rgb(224 220 210 / 6.5%)}.ds-mode-btn{flex:1;padding:5px 0;border-radius:3px;border:0.75px solid transparent;background:transparent;color:#9a978e;font-size:11.5px;font-weight:500;cursor:pointer;transition:background .12s ease-out}.ds-mode-btn:hover:not([aria-checked=true]){background:rgb(234 230 220 / 4.5%)}.ds-mode-btn[aria-checked=true]{background:#252723;border-color:rgb(226 188 82 / 45%);color:#e8c663;font-weight:600}.ds-mode-btn:focus-visible{outline:1.5px solid #e2bc52;outline-offset:1px}.ds-search-box{display:flex;align-items:center;gap:6px;padding:5.5px 8px;border-radius:4px;border:0.5px solid rgb(224 220 210 / 11%);background:rgb(224 220 210 / 6.5%);color:#6c6962}.ds-search-box input{flex:1;min-width:0;border:0;background:transparent;color:#eae6dc;font-size:12px;outline:none}.ds-search-box input::placeholder{color:#6c6962}.ds-search-box:focus-within{border-color:rgb(226 188 82 / 48%)}@media(prefers-color-scheme:light){.ds-mode-rail,.ds-search-box{border-color:rgb(28 29 27 / 11%);background:rgb(28 29 27 / 5.5%)}.ds-mode-btn{color:#595852}.ds-mode-btn[aria-checked=true]{background:#fdfcf9;border-color:rgb(176 133 24 / 45%);color:#7d5b08}.ds-search-box{color:#84827a}.ds-search-box input{color:#1b1c1a}.ds-search-box input::placeholder{color:#84827a}}@media(prefers-reduced-motion:reduce){.ds-mode-btn{transition:none}}"
     },
     {
-      "name": "Type tag (representative native equivalent)",
+      "name": "Status badge, spectral tag & latency readout (representative browser equivalent)",
       "kind": "chip",
       "refersTo": "tag",
-      "description": "Representative rendered equivalent of the passive Tag component. GrayText approximates SwiftUI secondary text; browser font metrics approximate caption2. The capsule and 12% tint are source-based. Not an interactive chip or shipping HTML.",
-      "html": "<span class=\"ds-tag\">手动</span>",
-      "css": ".ds-tag{display:inline-block;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,GrayText 12%,transparent);color:GrayText;font:500 10px -apple-system,BlinkMacSystemFont,sans-serif}"
+      "description": "Representative browser HTML/CSS equivalent of StatusBadge, Tag, and LatencyLabel, not shipping SwiftUI code. Demonstrates 3 pt continuous corners, 4.5x4.5 pt square-chamfered marks, spectral taxonomy tints, and tabular monospaced latency.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-status\"><i aria-hidden=\"true\"></i>运行中</span><span class=\"ds-tag ds-tag-cyan\">自动</span><span class=\"ds-tag ds-tag-violet\">RULE-SET</span><span class=\"ds-tag ds-tag-indigo\">IP-CIDR</span><span class=\"ds-latency\"><i aria-hidden=\"true\"></i><b>184</b><em>ms</em></span></div>",
+      "css": ".ds-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}.ds-status{display:inline-flex;align-items:center;gap:5px;height:17px;padding:0 6.5px;border-radius:3px;border:0.5px solid rgb(127 214 160 / 28%);background:#182c21;color:#7fd6a0;font-size:10px;font-weight:500}.ds-status i,.ds-latency i{width:4.5px;height:4.5px;border-radius:1px;background:currentColor;display:block}.ds-tag{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:500;line-height:1.2}.ds-tag-cyan{color:#62b4d1;background:rgb(98 180 209 / 12%);border:0.5px solid rgb(98 180 209 / 24%)}.ds-tag-violet{color:#a792dc;background:rgb(167 146 220 / 12%);border:0.5px solid rgb(167 146 220 / 24%)}.ds-tag-indigo{color:#7c96e8;background:rgb(124 150 232 / 12%);border:0.5px solid rgb(124 150 232 / 24%)}.ds-latency{display:inline-flex;align-items:baseline;gap:3px;color:#5cc486;font-size:10.5px;font-weight:500}.ds-latency i{align-self:center;margin-right:1px}.ds-latency b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;font-weight:500}.ds-latency em{font-style:normal;font-size:9.5px}@media(prefers-color-scheme:light){.ds-status{border-color:rgb(20 91 55 / 28%);background:#dfefe6;color:#145b37}.ds-tag-cyan{color:#1a6482;background:rgb(26 100 130 / 10%);border-color:rgb(26 100 130 / 22%)}.ds-tag-violet{color:#5d4696;background:rgb(93 70 150 / 10%);border-color:rgb(93 70 150 / 22%)}.ds-tag-indigo{color:#3851a3;background:rgb(56 81 163 / 10%);border-color:rgb(56 81 163 / 22%)}.ds-latency{color:#1b7247}.ds-latency i{background:#22945b}}"
     },
     {
-      "name": "Raised panel (representative native equivalent)",
+      "name": "Proxy group card with wavelength spectrogram (representative browser equivalent)",
       "kind": "card",
       "refersTo": "compact-panel",
-      "description": "Representative rendered equivalent of PanelBackground with compact padding, as used by proxy group and traffic cards. This static specimen is not a complete group card; browser shadow, font metrics, and secondary text are approximations. No new shadow or type tokens are established.",
-      "html": "<section class=\"ds-panel\"><strong>策略组</strong><span>当前节点</span></section>",
-      "css": ".ds-panel{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgb(100% 100% 100%);color:CanvasText;box-shadow:0 1px 3px rgb(0% 0% 0% / 6%);font:13px -apple-system,BlinkMacSystemFont,sans-serif}.ds-panel strong{font-weight:600}.ds-panel>span{font-size:11px;color:GrayText}@media(prefers-color-scheme:dark){.ds-panel{background:rgb(16.5% 16.8% 18%)}}"
+      "description": "Representative browser HTML/CSS equivalent of GroupCard and HealthStrip, not shipping SwiftUI code. Flat 6 pt panel with 0.5 pt mineral hairline and 16 pt recessed spectrogram track holding vertical member latency ticks.",
+      "html": "<button class=\"ds-group-card\" type=\"button\"><div class=\"ds-group-head\"><strong>自动选择</strong><span class=\"ds-g-tag\">自动</span><svg width=\"9\" height=\"9\" viewBox=\"0 0 8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><path d=\"m2.5 1 3 3-3 3\"/></svg></div><div class=\"ds-group-sub\"><span>新加坡 3</span><span class=\"ds-g-lat\"><i></i>184 ms</span></div><div class=\"ds-health-strip\" aria-hidden=\"true\"><span class=\"ds-tk-g\"></span><span class=\"ds-tk-g\"></span><span class=\"ds-tk-g\"></span><span class=\"ds-tk-o\"></span><span class=\"ds-tk-g\"></span><span class=\"ds-tk-r\"></span><span class=\"ds-tk-u\"></span><span class=\"ds-tk-g\"></span><em>24</em></div></button>",
+      "css": ".ds-group-card{display:flex;flex-direction:column;gap:7px;width:332px;padding:11px;border-radius:6px;border:0.5px solid rgb(224 220 210 / 11%);background:#1a1c1a;color:#eae6dc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer;transition:transform .11s ease-out,opacity .11s ease-out,background .12s ease-out}.ds-group-card:hover{background:#202220}.ds-group-card:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}.ds-group-card:active{transform:scale(.985);opacity:.84}.ds-group-head{display:flex;align-items:center;gap:6px}.ds-group-head strong{font-size:13px;font-weight:600}.ds-g-tag{padding:2px 6px;border-radius:3px;font-size:10px;font-weight:500;color:#62b4d1;background:rgb(98 180 209 / 12%);border:0.5px solid rgb(98 180 209 / 24%)}.ds-group-head svg{margin-left:auto;color:#6c6962}.ds-group-sub{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#9a978e}.ds-g-lat{display:inline-flex;align-items:center;gap:4px;color:#5cc486;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500}.ds-g-lat i{width:4.5px;height:4.5px;border-radius:1px;background:#5cc486}.ds-health-strip{display:flex;align-items:center;gap:3px;height:16px;padding:0 6px;border-radius:3px;border:0.5px solid rgb(224 220 210 / 11%);background:rgb(224 220 210 / 6.5%)}.ds-health-strip span{display:block;width:2.2px;height:8.5px;border-radius:.75px}.ds-tk-g{background:#5cc486}.ds-tk-o{background:#df9a4c}.ds-tk-r{background:#e6736e}.ds-tk-u{height:5px!important;background:rgb(108 105 98 / 32%)}.ds-health-strip em{margin-left:auto;font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;color:#9a978e}@media(prefers-color-scheme:light){.ds-group-card{border-color:rgb(28 29 27 / 11%);background:#f7f6f1;color:#1b1c1a}.ds-group-card:hover{background:#efede6}.ds-g-tag{color:#1a6482;background:rgb(26 100 130 / 10%);border-color:rgb(26 100 130 / 22%)}.ds-group-sub,.ds-health-strip em{color:#595852}.ds-g-lat{color:#1b7247}.ds-g-lat i,.ds-tk-g{background:#22945b}.ds-tk-o{background:#c97814}.ds-tk-r{background:#c93b36}.ds-health-strip{border-color:rgb(28 29 27 / 11%);background:rgb(28 29 27 / 5.5%)}}@media(prefers-reduced-motion:reduce){.ds-group-card{transition:none}.ds-group-card:active{transform:none}}"
     },
     {
-      "name": "Compact route ribbon (representative native equivalent)",
+      "name": "Calibrated route corridor (representative browser equivalent)",
       "kind": "custom",
-      "refersTo": "route-segment-compact",
-      "description": "Representative rendered equivalent of compact RouteRibbon segments, using neutral specimen labels instead of claiming an actual network route. The compact variant omits the mode chip because the segmented picker already shows mode. The terminal node retains 13 pt semibold emphasis and native layout priority 1; its accent treatment is source-based. Browser colors, typography, and SVG chevron are approximations, and native layout priority is not reproduced. Static and noninteractive; not shipping source.",
-      "html": "<div class=\"ds-route\" aria-label=\"路由样式示例\"><span class=\"ds-route-segment\">分组</span><svg width=\"8\" height=\"8\" viewBox=\"0 0 8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m3 1 3 3-3 3\"/></svg><span class=\"ds-route-segment ds-route-terminal\">节点</span></div>",
-      "css": ".ds-route{display:flex;align-items:center;gap:5px;color:GrayText;font:11px -apple-system,BlinkMacSystemFont,sans-serif}.ds-route-segment{padding:3px 6px;border-radius:6px;background:rgb(0% 0% 0% / 4%);white-space:nowrap}.ds-route-terminal{background:color-mix(in srgb,AccentColor 14%,transparent);color:CanvasText;font-size:13px;font-weight:600}@media(prefers-color-scheme:dark){.ds-route-segment:not(.ds-route-terminal){background:rgb(100% 100% 100% / 6%)}}"
+      "refersTo": "route-corridor",
+      "description": "Representative browser HTML/CSS equivalent of HomeTab's clickable routeCorridorPlate wrapping compact RouteRibbon, not shipping SwiftUI code. Shows 589 nm EmissionBar, secondary group segment, lifted selectedSurface terminal node, latency readout, and navigation chevron.",
+      "html": "<button class=\"ds-corridor\" type=\"button\"><span class=\"ds-cor-bar\" aria-hidden=\"true\"></span><span class=\"ds-cor-seg\">Auto</span><svg width=\"8\" height=\"8\" viewBox=\"0 0 8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" aria-hidden=\"true\"><path d=\"m2.5 1 3 3-3 3\"/></svg><span class=\"ds-cor-term\">新加坡 3</span><span class=\"ds-cor-lat\"><i></i>184 ms</span><svg class=\"ds-cor-chev\" width=\"9\" height=\"9\" viewBox=\"0 0 8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m2.5 1 3 3-3 3\"/></svg></button>",
+      "css": ".ds-corridor{display:flex;align-items:center;gap:6px;width:332px;padding:6.5px 10px;border-radius:4px;border:0.5px solid rgb(224 220 210 / 11%);background:#1a1c1a;color:#6c6962;font-family:-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;transition:transform .11s ease-out,opacity .11s ease-out,background .12s ease-out}.ds-corridor:hover{background:#202220}.ds-corridor:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}.ds-corridor:active{transform:scale(.985);opacity:.84}.ds-cor-bar{width:1.5px;height:11px;border-radius:.75px;background:#e2bc52;flex-shrink:0}.ds-cor-seg{font-size:11.5px;color:#9a978e;white-space:nowrap}.ds-cor-term{padding:2.5px 6px;border-radius:3px;border:0.5px solid rgb(224 220 210 / 11%);background:#252723;color:#eae6dc;font-size:11.5px;font-weight:600;white-space:nowrap}.ds-cor-lat{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:#5cc486;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500}.ds-cor-lat i{width:4.5px;height:4.5px;border-radius:1px;background:#5cc486}.ds-cor-chev{color:#6c6962;flex-shrink:0}@media(prefers-color-scheme:light){.ds-corridor{border-color:rgb(28 29 27 / 11%);background:#f7f6f1;color:#84827a}.ds-corridor:hover{background:#efede6}.ds-cor-bar{background:#b08518}.ds-cor-seg{color:#595852}.ds-cor-term{border-color:rgb(28 29 27 / 11%);background:#fdfcf9;color:#1b1c1a}.ds-cor-lat{color:#1b7247}.ds-cor-lat i{background:#22945b}.ds-cor-chev{color:#84827a}}@media(prefers-reduced-motion:reduce){.ds-corridor{transition:none}.ds-corridor:active{transform:none}}"
     },
     {
-      "name": "Selected node card (representative native equivalent)",
+      "name": "Selected node cell (representative browser equivalent)",
       "kind": "custom",
       "refersTo": "node-cell",
-      "description": "Representative rendered equivalent of NodeCell's selected content (the shipping card is one of two grid columns with a corner latency button). Static informational specimen, not a claim to reproduce SwiftUI gesture or accessibility behavior. Browser semantic colors, fonts, and SVG replace native styles for display only. The shipping row includes a separate test action, not represented here.",
-      "html": "<div class=\"ds-node\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7\" fill=\"currentColor\"/><path d=\"m4.5 8 2.3 2.3 4.7-4.7\" fill=\"none\" stroke=\"white\" stroke-width=\"1.5\"/></svg><span class=\"ds-node-copy\"><strong>节点</strong><span>节点详情</span></span></div>",
-      "css": ".ds-node{display:flex;align-items:center;gap:10px;height:42px;padding:0 10px;border-radius:10px;background:color-mix(in srgb,AccentColor 12%,transparent);color:CanvasText;font:13px -apple-system,BlinkMacSystemFont,sans-serif}.ds-node>svg{color:AccentColor;flex-shrink:0}.ds-node-copy{display:flex;flex-direction:column;gap:1px;min-width:0}.ds-node-copy strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-node-copy>span{color:GrayText;font-size:10px}"
+      "description": "Representative browser HTML/CSS equivalent of NodeCell in selected state, not shipping SwiftUI code. Uses opaque 589 nm controlFill, 0.85 pt 48% sodium border, doubled 12 pt EmissionBar, checkmark, fixed protocol subtitle line, and bottom-right latency readout.",
+      "html": "<button class=\"ds-node-cell\" type=\"button\" aria-pressed=\"true\"><div class=\"ds-node-top\"><span class=\"ds-node-em\" aria-hidden=\"true\"><i></i><i></i></span><strong>新加坡 3</strong><svg width=\"10\" height=\"10\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"m2 6.2 2.6 2.6L10 3.2\"/></svg></div><div class=\"ds-node-btm\"><span>Shadowsocks · UDP</span><span class=\"ds-node-lat\"><i></i>184 ms</span></div></button>",
+      "css": ".ds-node-cell{display:flex;flex-direction:column;gap:5px;width:162px;padding:8px;border-radius:4px;border:0.85px solid rgb(226 188 82 / 48%);background:#242119;color:#eae6dc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer;transition:transform .11s ease-out,opacity .11s ease-out}.ds-node-cell:hover{filter:brightness(1.06)}.ds-node-cell:focus-visible{outline:1.5px solid #e2bc52;outline-offset:2px}.ds-node-cell:active{transform:scale(.985);opacity:.84}.ds-node-top{display:flex;align-items:center;gap:5px;color:#e8c663}.ds-node-em{display:flex;gap:1.5px;height:12px;flex-shrink:0}.ds-node-em i{display:block;width:1.5px;height:100%;border-radius:.75px;background:#e2bc52}.ds-node-em i:last-child{opacity:.82}.ds-node-top strong{font-size:12px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-node-btm{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9.5px;color:#9a978e}.ds-node-lat{display:inline-flex;align-items:center;gap:3.5px;color:#5cc486;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500}.ds-node-lat i{width:4.5px;height:4.5px;border-radius:1px;background:#5cc486}@media(prefers-color-scheme:light){.ds-node-cell{border-color:rgb(176 133 24 / 48%);background:#f6f0df;color:#1b1c1a}.ds-node-top{color:#7d5b08}.ds-node-em i{background:#b08518}.ds-node-btm{color:#595852}.ds-node-lat{color:#1b7247}.ds-node-lat i{background:#22945b}}@media(prefers-reduced-motion:reduce){.ds-node-cell{transition:none}.ds-node-cell:active{transform:none}}"
     }
   ],
   "narrative": {
-    "northStar": "Stash-inspired native macOS restraint",
-    "overview": "TinyClash uses the confirmed Stash for Mac reference through native macOS controls, a softly tinted canvas, raised rounded panels, and a system accent that identifies selection and enabled proxy controls. This is an operational interface: readable state and familiar behavior take precedence over decoration. Its shipping surface is a native SwiftUI menu-bar panel, not a web application or a reduced desktop window.\n\nThe system follows macOS light and dark appearance. Standard system text and SF Symbols carry the interface; rounded, monospaced digits distinguish live network values. Simplified Chinese labels stay compact, with secondary text used for profile names, node details, and supporting information.\n\nThis document records the implementation in `Sources/TinyClash/Views/Theme.swift`, `Components.swift`, `Panel/MenuPanel.swift`, `Panel/HomeTab.swift`, and `Panel/ProxiesTab.swift`. Values are source-extracted, not a claim of rendered validation. `PRODUCT.md` and the existing menu-panel surface brief supply the confirmed direction, not additional tokens. The frontmatter uses native points and records literal source colors as CSS sRGB percentages without rounding. Native semantic colors and semantic font sizes remain system-resolved; no fixed substitutes are prescribed. The sidecar's HTML/CSS specimens are representative rendered equivalents only, not shipping source.",
+    "northStar": "Spectral Emission Continuum",
+    "overview": "TinyClash treats the macOS menu-bar popover as a calibrated optical instrument for daily mihomo operation. Roughly 92% of the fixed 360 × 560 pt panel rests in an opaque, stepped neutral continuum—matte charcoal in dark appearance and warm mineral bone in light appearance—bordered by half-point mineral hairlines and tight 3–6 pt continuous corners. Color survives only as seven calibrated spectral wavelengths (405 nm–656 nm) rendered through needle-thin emission slits, directional curves, spectrogram ticks, and legible status readouts. It explicitly refuses generic iOS/Stash rounded card stacks, saturated primary-blue or orange fill blocks, translucent glass backdrops, and decorative resting shadows.\n\nBoth macOS Light and Dark appearances are engineered as equal first-class instruments rather than inverted afterthoughts, with every text-on-surface and tag-on-tint pairing verified to at least 4.5:1 WCAG AA contrast in `ThemeTests`. Native SF Pro carries compact Simplified Chinese labels while system monospaced tabular numerals lock every live speed, byte total, port, latency, timestamp, and rule ordinal during one-second telemetry updates.\n\nThis document is extracted directly from the built SwiftUI implementation in `Sources/TinyClash/Views/Theme.swift`, `Components.swift`, `MenuBarSpeedImage.swift`, and `Views/Panel/*.swift`. The YAML frontmatter is normative for token values, using exact 8-bit sRGB hex for opaque colors, CSS sRGB alpha notation for translucent continuum layers, and native macOS points (`pt`) for geometry. The `.impeccable/design.json` sidecar carries non-frontmatter metadata and self-contained browser HTML/CSS specimens labeled strictly as representative native equivalents, never shipping SwiftUI code.",
     "keyCharacteristics": [
-      "Opaque adaptive cool-neutral canvas and panels; no glass background.",
-      "Soft apricot selection and enabled controls, OrangePulse accents, and semantic network-state colors.",
-      "Native system typography, SF Symbols, and rounded tabular numerals.",
-      "Compact spacing, continuous rounded corners, and restrained interaction feedback."
+      "Stepped 100% opaque matte charcoal (dark) and warm mineral-bone (light) continuum surfaces with zero glass or resting shadows.",
+      "Seven calibrated spectral wavelengths (589 nm Sodium Gold primary, plus 546 nm, 486 nm, 405 nm, 436 nm, 615 nm, 656 nm) verified to ≥ 4.5:1 text contrast in both appearances.",
+      "Precision optical-instrument geometry: 3–6 pt continuous corners, 0.5 pt mineral hairlines, 1.5 pt `EmissionBar` slits, and square-chamfered indicator marks.",
+      "Native SF Pro Simplified Chinese interface copy paired with system `.monospaced` `.monospacedDigit()` telemetry numerals.",
+      "Damped, Reduced-Motion-aware interactions: gliding doubled 589 nm tab calibration rule, spectral emission wash on active toggles, peak calibration reticle on the live traffic chart, and vertical wavelength-tick spectrograms on proxy group cards."
     ],
     "rules": [
-      { "name": "The Semantic Latency Rule", "body": "Preserve the implemented thresholds: nil is untested, zero is timeout, positive values below 500 ms are green, 500–999 ms are orange, and 1000 ms or more are red. Pair color with a readable value, “超时”, or an explicit placeholder; the decorative health strip is not the sole reading.", "section": "colors" },
-      { "name": "The Stable Numerals Rule", "body": "Use `Theme.numeral` for live speed, traffic, and latency readouts so rounded forms and monospaced digits remain consistent; keep surrounding labels in the default system design.", "section": "typography" },
-      { "name": "The Raised Panel Rule", "body": "Reuse the existing tonal surface and restrained shadow for raised cards; do not add decorative outlines to `PanelBackground`. Retain native dividers and field borders where the component already uses them.", "section": "elevation" }
+      {
+        "name": "The Continuum Ratio Rule",
+        "body": "Keep roughly 92% of every screen in the opaque matte charcoal or mineral-bone continuum; reserve spectral wavelengths strictly for live state, active selection, directional telemetry, and semantic classification, never decorative fills.",
+        "section": "colors"
+      },
+      {
+        "name": "The Spectral Pairing Rule",
+        "body": "Every wavelength carries a calibrated dark-mode and light-mode value clearing ≥ 4.5:1 contrast on its paired surfaces and tag fills (`ThemeTests`); brighter `*-tick-light` variants are reserved strictly for ≤ 4.5 pt marks and never used for readable text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Latency Rule",
+        "body": "Preserve exact thresholds: `nil` is untested (`—`, tertiary), `0` is timeout (`超时`, 656 nm red), `< 500 ms` is 546 nm emerald, `500–999 ms` is 615 nm amber-ochre, and `≥ 1000 ms` is 656 nm deep red; never rely on spectrogram ticks alone without numeric or textual status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calibrated Numerals Rule",
+        "body": "Route all live speeds, traffic totals, connection counts, latencies, ports, timestamps, and rule ordinals through `Theme.numeral` (`.monospaced` + `.monospacedDigit()`) so columns never jitter on 1-second ticks; keep surrounding Chinese copy in `.default` SF Pro.",
+        "section": "typography"
+      },
+      {
+        "name": "The Stepped Continuum Rule",
+        "body": "Convey resting hierarchy exclusively through opaque surface luminance steps and `0.5 pt` mineral hairlines; never add shadows or glass effects to cards, tiles, tabs, or sections, and reserve shadows strictly for floating confirmations and toasts.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "**Do** follow macOS appearance, native controls, SF Symbols, and system text hierarchy.",
-      "**Do** reuse the established panel, tile, chip, and spacing values rather than introducing parallel scales.",
-      "**Do** preserve visible text and state indicators alongside semantic network colors.",
-      "**Do** distinguish untested latency, timeout, a stopped core, and a running core without traffic takeover.",
-      "**Do** keep browser specimens explicitly labeled as representative native-component equivalents, not SwiftUI implementation code."
+      "**Do** keep roughly 92% of every surface inside the opaque stepped charcoal (dark) or warm mineral-bone (light) continuum, using spectral wavelengths strictly for real state, active selection, directional telemetry, and rule taxonomy.",
+      "**Do** verify that every text-on-surface and tag-on-tint color pairing clears ≥ 4.5:1 WCAG AA contrast in both macOS Light and Dark appearances via `ThemeTests`.",
+      "**Do** route all live speeds, byte counts, ports, latencies, timestamps, and rule ordinals through `Theme.numeral` (`.monospaced` + `.monospacedDigit()`), keeping Simplified Chinese labels in `.default` SF Pro.",
+      "**Do** reuse `Theme.Radius` (`3 / 4 / 5 / 6 pt`), `Theme.Space` (`4 / 8 / 12 / 16 pt`), `EmissionBar`, and `0.5 pt` mineral hairlines rather than introducing parallel scales or capsule tags.",
+      "**Do** respect `accessibilityReduceMotion` on every spring glide, press scale, hover transition, pulse symbol, and share-bar animation, falling back to instant state or gentle opacity crossfades.",
+      "**Do** keep browser HTML/CSS specimens in `.impeccable/design.json` explicitly labeled as representative native equivalents, never shipping SwiftUI code."
     ],
     "donts": [
-      "**Don't** replace adaptive system accent or semantic network colors with an invented fixed brand palette.",
-      "**Don't** turn the menu-bar interface into a main-window layout or add unsupported responsive breakpoints.",
-      "**Don't** add decorative borders to the existing raised-card treatment or remove native dividers on that pretext.",
-      "**Don't** bypass the existing Reduce Motion checks on toggle, press, or hover feedback.",
-      "**Don't** treat synthesized tonal ramps, browser focus styling, or browser component metrics as extracted shipping tokens."
+      "**Don't** reintroduce Stash/iOS oversized rounded cards (`14 pt` radii), translucent glass/blur materials, saturated orange/blue solid fill blocks, or drop shadows on resting cards and tiles.",
+      "**Don't** let the user's macOS system accent replace the calibrated 589 nm Sodium Gold palette, or paint decorative spectral colors onto inactive/unselected UI.",
+      "**Don't** use `*-tick-light` micro-mark colors (`emerald-tick-light`, `ochre-tick-light`, `red-tick-light`) for body text or labels—they are tuned for ≤ 4.5 pt optical marks only.",
+      "**Don't** allow `HomeTab` to resize or jitter vertically between running, stopped, and 0–4 active process states; preserve the fixed `360 × 560 pt` popover and fixed-height `TopProcessesPanel`.",
+      "**Don't** present destructive confirmations through native system alerts that steal key focus and dismiss the menu-bar popover; always route through `ConfirmationOverlay`.",
+      "**Don't** treat synthesized OKLCH tonal ramps or browser specimen CSS rules in `.impeccable/design.json` as extracted shipping SwiftUI tokens."
     ]
   }
 }

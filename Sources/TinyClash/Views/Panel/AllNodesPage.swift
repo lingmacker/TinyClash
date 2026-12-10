@@ -65,18 +65,16 @@ struct AllNodesPage: View {
                 }
             }
             if totalNodeCount > 10 || hasQuery {
-                TextField("搜索节点、协议或来源", text: $search)
-                    .textFieldStyle(.roundedBorder)
+                PanelSearchField(placeholder: "搜索节点、协议或来源", text: $search, accessibilityLabel: "搜索节点")
                     .padding(.horizontal, 14)
                     .padding(.bottom, 8)
-                    .accessibilityLabel("搜索节点")
             }
             if !sections.isEmpty || error != nil {
                 summaryBar(displayed: displayed, hasQuery: hasQuery)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)
             }
-            Divider()
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             contentView(displayed: displayed, hasQuery: hasQuery)
         }
         .task(id: loadKey) { await load() }
@@ -98,7 +96,7 @@ struct AllNodesPage: View {
                 }
             }
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.inkSecondary)
             if let error {
                 HStack(spacing: 8) {
                     Text("读取运行节点失败：\(error)")
@@ -151,7 +149,7 @@ struct AllNodesPage: View {
                 if section.nodes.isEmpty {
                     Text(section.offlineHint ?? "暂无节点")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkSecondary)
                         .padding(.horizontal, 4)
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s),
@@ -191,11 +189,12 @@ struct AllNodesPage: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.inkTertiary)
                         .frame(width: 10)
                     Text(section.title)
                         .font(.callout.weight(.semibold))
+                        .foregroundStyle(Theme.inkPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     sourceTag(for: section.source)
@@ -203,7 +202,7 @@ struct AllNodesPage: View {
                         if case .provider = section.source {
                             Text(section.profileName)
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.inkSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -236,10 +235,12 @@ struct AllNodesPage: View {
                 .help(helpText)
             }
 
-            Text("\(section.nodes.count) 个")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize()
+            HStack(spacing: 2) {
+                Text("\(section.nodes.count)").font(Theme.numeral(10, weight: .regular))
+                Text("个").font(.caption2)
+            }
+            .foregroundStyle(Theme.inkSecondary)
+            .fixedSize()
         }
     }
 

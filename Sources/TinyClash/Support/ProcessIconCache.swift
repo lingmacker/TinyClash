@@ -75,6 +75,6 @@ final class ProcessIconCache {
         if cliNames.contains(lower) || lower.hasPrefix("python") {
             return "terminal"
         }
-        return "app"
+        return "macwindow"
     }
 }

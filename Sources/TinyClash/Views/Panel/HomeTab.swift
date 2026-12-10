@@ -15,7 +15,7 @@ struct HomeTab: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             if state.profiles.isEmpty {
                 emptyState
             } else {
@@ -25,23 +25,43 @@ struct HomeTab: View {
                 TopProcessesPanel()
             }
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    // MARK: - 主开关
+    // MARK: - 主开关与路由走廊
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // 内核未运行时系统代理已被撤销、TUN 也随内核关闭，开关显示为关闭；偏好仍保留，内核启动后自动恢复
+        VStack(alignment: .leading, spacing: 9) {
+            // 系统代理采用 589 nm 双钠金发射线，TUN 采用 546 nm 翠绿发射线
             HStack(spacing: Theme.Space.s) {
-                ToggleTile(title: "系统代理", icon: "network", isOn: state.isRunning && state.systemProxyEnabled, enabled: state.isRunning) {
+                ToggleTile(
+                    title: "系统代理",
+                    icon: "network",
+                    isOn: state.isRunning && state.systemProxyEnabled,
+                    enabled: state.isRunning,
+                    wavelength: Theme.accent,
+                    statusTint: Theme.accentForeground,
+                    activeFill: Theme.controlFill,
+                    doubled: true
+                ) {
                     await state.setSystemProxy($0)
                 }
-                ToggleTile(title: "TUN", icon: "shield.lefthalf.filled", isOn: state.isRunning && state.tunActive, enabled: state.isRunning) {
+                ToggleTile(
+                    title: "TUN",
+                    icon: "shield.lefthalf.filled",
+                    isOn: state.isRunning && state.tunActive,
+                    enabled: state.isRunning,
+                    wavelength: Theme.active,
+                    statusTint: Theme.active,
+                    activeFill: Theme.controlFillSecondary,
+                    doubled: false
+                ) {
                     await state.setTun($0)
                 }
             }
+
             ModePicker(selection: state.currentMode, enabled: state.isRunning) { mode in
                 Task { await state.setMode(mode) }
             }
@@ -50,11 +70,8 @@ struct HomeTab: View {
             case .running:
                 route
             case .starting, .stopped:
-                // 停止和启动过程中保留最后的出站路径，和上方开关一样变暗表示未生效；没有可显示的路径时不占位
                 if state.displayedRoute != nil {
-                    RouteRibbon(compact: true)
-                        .padding(.vertical, 4) // 与运行时可点击版本同高，启停时布局不跳动
-                        .opacity(0.5)
+                    routeCorridorPlate(clickable: false)
                 }
             case .failed(let msg):
                 notice(msg, action: ("重启内核", { Task { await state.restartCore() } }), isError: true)
@@ -62,63 +79,86 @@ struct HomeTab: View {
         }
     }
 
-    /// 出站路径可点击，直接进入主策略组换节点，省去「策略 → 分组」两步
+    /// 校准出站路由走廊：点击直达主策略组切换节点
     @ViewBuilder private var route: some View {
         if let group = state.primaryGroup {
             Button { state.openGroupRequest = group.name } label: {
-                HStack(spacing: Theme.Space.s) {
-                    RouteRibbon(compact: true)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
-                .hoverHighlight(cornerRadius: Theme.Radius.tile)
+                routeCorridorPlate(clickable: true)
+                    .hoverHighlight(cornerRadius: Theme.Radius.tile)
             }
             .buttonStyle(PressableStyle())
-            .padding(.horizontal, -6)
             .help("在「策略」中打开「\(group.name)」切换节点")
             .accessibilityLabel("当前出站路径：\(state.routeChain.joined(separator: "、"))")
             .accessibilityHint("打开策略组切换节点")
         } else {
-            RouteRibbon(compact: true)
+            routeCorridorPlate(clickable: false)
         }
     }
 
-    private func notice(_ text: String, action: (String, () -> Void)?, isError: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.s) {
-            if isError {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.failure).font(.system(size: 12))
-            }
-            Text(text).font(.caption).foregroundStyle(isError ? .primary : .secondary).lineLimit(3)
-            Spacer(minLength: Theme.Space.s)
-            if let action {
-                Button(action.0, action: action.1).controlSize(.small)
+    private func routeCorridorPlate(clickable: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        return HStack(spacing: Theme.Space.s) {
+            RouteRibbon(compact: true)
+            if clickable {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(Theme.inkTertiary)
             }
         }
-        .padding(10)
-        .background(isError ? AnyShapeStyle(Theme.failure.opacity(0.1)) : AnyShapeStyle(Theme.inset),
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.panel, in: shape)
+        .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+        .contentShape(shape)
+    }
+
+    private func notice(_ text: String, action: (String, () -> Void)?, isError: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        return HStack(alignment: .top, spacing: Theme.Space.s) {
+            if isError {
+                EmissionBar(color: Theme.failure, height: 14)
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.failure)
+                    .font(.system(size: 11))
+                    .padding(.top, 1)
+            }
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(isError ? Theme.inkPrimary : Theme.inkSecondary)
+                .lineLimit(3)
+            Spacer(minLength: Theme.Space.s)
+            if let action {
+                Button(action.0, action: action.1)
+                    .buttonStyle(.settingsAction)
+            }
+        }
+        .padding(9)
+        .background(isError ? AnyShapeStyle(Theme.failure.opacity(0.11)) : AnyShapeStyle(Theme.inset), in: shape)
+        .overlay(shape.strokeBorder(isError ? Theme.failure.opacity(0.32) : Theme.panelBorder, lineWidth: 0.5))
     }
 
     private var emptyState: some View {
         VStack(spacing: Theme.Space.m) {
             TinyClashMark()
-                .frame(width: 38, height: 38)
-                .foregroundStyle(.secondary)
-            Text("添加一个配置开始使用").font(.headline)
+                .frame(width: 34, height: 34)
+                .foregroundStyle(Theme.inkSecondary)
+            Text("添加一个配置开始使用")
+                .font(.headline)
+                .foregroundStyle(Theme.inkPrimary)
             Text("添加订阅链接，或导入 mihomo 官方格式的 YAML 文件")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.caption)
+                .foregroundStyle(Theme.inkSecondary)
+                .multilineTextAlignment(.center)
             HStack(spacing: Theme.Space.s) {
                 Button("添加订阅…") { state.addSubscriptionRequest = "" }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.settingsAction)
                 Button("导入配置文件…") { Task { await state.importProfileFromFile() } }
+                    .buttonStyle(.bordered)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 44)
     }
 }
 
@@ -127,35 +167,43 @@ private struct TrafficPanel: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+        VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline) {
-                SpeedReadout(label: "下载", icon: "arrow.down", value: state.downSpeed, tint: Theme.download, size: 17)
+                SpeedReadout(label: "下载", icon: "arrow.down", value: state.downSpeed, tint: Theme.download, size: 18)
                 Spacer()
-                SpeedReadout(label: "上传", icon: "arrow.up", value: state.upSpeed, tint: Theme.upload, size: 17)
-                    .frame(width: 130, alignment: .leading)
+                SpeedReadout(label: "上传", icon: "arrow.up", value: state.upSpeed, tint: Theme.upload, size: 18)
+                    .frame(width: 132, alignment: .leading)
             }
-            TrafficChart(points: state.trafficHistory).frame(minHeight: 36, idealHeight: 40, maxHeight: .infinity)
+            TrafficChart(points: state.trafficHistory)
+                .frame(minHeight: 40, idealHeight: 54, maxHeight: .infinity)
+            Rectangle()
+                .fill(Theme.panelBorder)
+                .frame(height: 0.5)
             HStack(spacing: 0) {
                 fact("连接", "\(state.connections.count)")
                 fact("内存", Format.bytes(state.memory))
                 fact("累计", Format.bytes(state.downloadTotal + state.uploadTotal))
-                fact("端口", state.runtime.map { $0.httpPort > 0 ? "\($0.httpPort)" : "—" } ?? "—")
+                fact("端口", state.isRunning ? (state.runtime.map { $0.httpPort > 0 ? "\($0.httpPort)" : "—" } ?? "—") : "—")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
-        )
+        .background(Theme.panel, in: shape)
+        .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
     }
 
     private func fact(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(Theme.numeral(12, weight: .medium)).lineLimit(1)
+        VStack(alignment: .leading, spacing: 1.5) {
+            Text(label)
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(Theme.inkSecondary)
+            Text(value)
+                .font(Theme.numeral(11.5, weight: .medium))
+                .foregroundStyle(Theme.inkPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -168,8 +216,8 @@ private struct TopProcessesPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let maxVisibleCount = 4
-    private let speedColumnWidth: CGFloat = 66
-    private let rowHeight: CGFloat = 20
+    private let speedColumnWidth: CGFloat = 68
+    private let rowHeight: CGFloat = 21
     private let rowSpacing: CGFloat = 2
 
     private var listHeight: CGFloat {
@@ -179,29 +227,32 @@ private struct TopProcessesPanel: View {
     var body: some View {
         let items = Array(state.topProcesses.prefix(maxVisibleCount))
         let maxSpeed = max(items.first?.totalSpeed ?? 1, 1)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
 
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Text("进程网速")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
-                HStack(spacing: 2) {
-                    Image(systemName: "arrow.down").font(.system(size: 8.5, weight: .semibold))
+                HStack(spacing: 2.5) {
+                    Image(systemName: "arrow.down").font(.system(size: 8, weight: .semibold))
                     Text("下载").font(.system(size: 10, weight: .medium))
                 }
                 .foregroundStyle(Theme.download)
                 .frame(width: speedColumnWidth, alignment: .trailing)
-                HStack(spacing: 2) {
-                    Image(systemName: "arrow.up").font(.system(size: 8.5, weight: .semibold))
+                HStack(spacing: 2.5) {
+                    Image(systemName: "arrow.up").font(.system(size: 8, weight: .semibold))
                     Text("上传").font(.system(size: 10, weight: .medium))
                 }
                 .foregroundStyle(Theme.upload)
                 .frame(width: speedColumnWidth, alignment: .trailing)
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 1)
 
-            Divider().opacity(0.6)
+            Rectangle()
+                .fill(Theme.panelBorder)
+                .frame(height: 0.5)
 
             if !state.isRunning {
                 emptyPlaceholder("内核未运行", icon: "pause.circle")
@@ -209,59 +260,65 @@ private struct TopProcessesPanel: View {
                 emptyPlaceholder("暂无活跃流量", icon: "arrow.up.arrow.down")
             } else {
                 VStack(alignment: .leading, spacing: rowSpacing) {
-                    ForEach(items) { item in
-                        row(item: item, share: CGFloat(item.totalSpeed) / CGFloat(maxSpeed))
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        row(item: item, rank: index, share: CGFloat(item.totalSpeed) / CGFloat(maxSpeed))
                     }
                 }
                 .frame(height: listHeight, alignment: .top)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
-        )
-        .opacity(state.isRunning ? 1 : 0.72)
+        .background(Theme.panel, in: shape)
+        .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
     }
 
     private func emptyPlaceholder(_ text: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 10.5, weight: .medium))
+            Image(systemName: icon).font(.system(size: 10, weight: .medium))
             Text(text).font(.caption)
         }
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(Theme.inkSecondary)
         .frame(maxWidth: .infinity, minHeight: listHeight, maxHeight: listHeight)
     }
 
-    private func row(item: ProcessTrafficItem, share: CGFloat) -> some View {
+    private func row(item: ProcessTrafficItem, rank: Int, share: CGFloat) -> some View {
         let clampedShare = max(0.06, min(1, share))
-        let barTint = item.downloadSpeed >= item.uploadSpeed ? Theme.download : Theme.upload
-        let barOpacity = colorScheme == .dark ? 0.14 : 0.085
+        let tickTint: Color = switch rank {
+        case 0: Theme.accent
+        case 1: Theme.download
+        case 2: Theme.active
+        default: Theme.inkTertiary
+        }
+        let gaugeTint: Color = rank == 0 ? Theme.accent : (item.downloadSpeed >= item.uploadSpeed ? Theme.download : Theme.upload)
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
 
         return HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 0.5)
+                .fill(tickTint)
+                .frame(width: 2, height: 10)
             ProcessRowIcon(name: item.name, path: item.processPath)
             Text(item.name)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.inkPrimary)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
             speedText(item.downloadSpeed)
             speedText(item.uploadSpeed)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 5)
         .frame(height: rowHeight)
-        .background {
+        .overlay(alignment: .bottomLeading) {
             GeometryReader { geo in
-                shape
-                    .fill(barTint.opacity(barOpacity))
-                    .frame(width: geo.size.width * clampedShare)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: clampedShare)
+                Rectangle()
+                    .fill(gaugeTint.opacity(colorScheme == .dark ? 0.58 : 0.48))
+                    .frame(width: geo.size.width * clampedShare, height: 1.5)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: clampedShare)
             }
+            .allowsHitTesting(false)
         }
         .clipShape(shape)
         .contentShape(shape)
@@ -280,8 +337,8 @@ private struct TopProcessesPanel: View {
 
     private func speedText(_ value: Int64) -> some View {
         Text(value > 0 ? Format.speed(value) : "—")
-            .font(Theme.numeral(10.5, weight: value > 0 ? .medium : .regular))
-            .foregroundStyle(value > 0 ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary))
+            .font(Theme.numeral(10, weight: value > 0 ? .medium : .regular))
+            .foregroundStyle(value > 0 ? Theme.inkPrimary : Theme.inkTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             .contentTransition(.numericText())
@@ -308,17 +365,18 @@ private struct ProcessRowIcon: View {
                 .frame(width: 14, height: 14)
         } else {
             ZStack {
-                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
                     .fill(Theme.inset)
                 Image(systemName: ProcessIconCache.fallbackSymbol(forName: name, path: path))
                     .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkSecondary)
             }
             .frame(width: 14, height: 14)
         }
     }
 }
 
+/// 三段模式滑轨：凹槽底 + 精密 589 nm 钠金描边选中块，阻尼滑动无夸张拉伸
 private struct ModePicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
@@ -327,7 +385,9 @@ private struct ModePicker: View {
     var onSelect: (ProxyMode) -> Void
 
     var body: some View {
-        HStack(spacing: 3) {
+        let outerShape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        let innerShape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        HStack(spacing: 2.5) {
             ForEach(ProxyMode.allCases) { mode in
                 let selected = mode == selection
                 Button {
@@ -335,13 +395,16 @@ private struct ModePicker: View {
                     onSelect(mode)
                 } label: {
                     Text(mode.title)
-                        .font(.callout.weight(selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? AnyShapeStyle(Theme.accentForeground) : AnyShapeStyle(.secondary))
+                        .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(
+                            !enabled ? (selected ? Theme.inkSecondary : Theme.inkTertiary)
+                            : selected ? Theme.accentForeground : Theme.inkSecondary
+                        )
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
                         .matchedGeometryEffect(id: mode, in: namespace)
-                        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.tile - 2, style: .continuous))
-                        .hoverHighlight(cornerRadius: Theme.Radius.tile - 2)
+                        .contentShape(innerShape)
+                        .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: enabled && !selected)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(mode.title)
@@ -349,50 +412,72 @@ private struct ModePicker: View {
             }
         }
         .background {
-            RoundedRectangle(cornerRadius: Theme.Radius.tile - 2, style: .continuous)
-                .fill(Theme.selectedSurface)
-                .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
-                .selectionStretch(on: selection, reduceMotion: reduceMotion, amplitude: 0.28)
+            innerShape
+                .fill(enabled ? Theme.selectedSurface : Theme.panel)
+                .overlay(innerShape.strokeBorder(enabled ? Theme.accent.opacity(0.45) : Theme.panelBorder, lineWidth: enabled ? 0.75 : 0.5))
                 .matchedGeometryEffect(id: selection, in: namespace, isSource: false)
                 .allowsHitTesting(false)
         }
-        .padding(3)
-        .background(Theme.inset, in: RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
-        )
-        .animation(reduceMotion ? nil : .spring(duration: 0.24, bounce: 0.16), value: selection)
+        .padding(2.5)
+        .background(Theme.inset, in: outerShape)
+        .overlay(outerShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86), value: selection)
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.5)
     }
 }
 
+/// 实时速率光谱图：486 nm 青色下载 + 405 nm 紫罗兰上传 + 589 nm 钠金峰值校准竖标
 struct TrafficChart: View {
     var points: [TrafficPoint]
+
+    private var peakPoint: TrafficPoint? {
+        guard let best = points.max(by: { $0.down < $1.down }), best.down > 0 else { return nil }
+        return best
+    }
 
     var body: some View {
         Chart {
             ForEach(points) { p in
                 AreaMark(x: .value("t", p.id), y: .value("速度", p.down), series: .value("方向", "下载"))
-                    .foregroundStyle(LinearGradient(colors: [Theme.download.opacity(0.3), Theme.download.opacity(0.02)],
+                    .foregroundStyle(LinearGradient(colors: [Theme.download.opacity(0.18), Theme.download.opacity(0.01)],
                                                     startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("t", p.id), y: .value("速度", p.down), series: .value("方向", "下载"))
                     .foregroundStyle(Theme.download)
-                    .lineStyle(StrokeStyle(lineWidth: 1.4))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("t", p.id), y: .value("速度", p.up), series: .value("方向", "上传"))
                     .foregroundStyle(Theme.upload)
-                    .lineStyle(StrokeStyle(lineWidth: 1.4))
+                    .lineStyle(StrokeStyle(lineWidth: 1.3))
                     .interpolationMethod(.monotone)
+            }
+            if let peak = peakPoint {
+                RuleMark(x: .value("t", peak.id))
+                    .foregroundStyle(Theme.accent.opacity(0.65))
+                    .lineStyle(StrokeStyle(lineWidth: 0.75, dash: [2, 2]))
+                PointMark(x: .value("t", peak.id), y: .value("速度", peak.down))
+                    .symbolSize(24)
+                    .foregroundStyle(Theme.panel)
+                    .symbol {
+                        Circle()
+                            .fill(Theme.panel)
+                            .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 1.5))
+                            .frame(width: 6, height: 6)
+                    }
             }
         }
         .chartXAxis(.hidden)
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 2)) { v in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
-                AxisValueLabel { if let n = v.as(Int64.self) { Text(Format.compactSpeed(n)).font(.system(size: 10)).foregroundStyle(Theme.chartLabel) } }
+                    .foregroundStyle(Theme.chartGridLine)
+                AxisValueLabel {
+                    if let n = v.as(Int64.self) {
+                        Text(Format.compactSpeed(n))
+                            .font(Theme.numeral(9.5, weight: .regular))
+                            .foregroundStyle(Theme.chartLabel)
+                    }
+                }
             }
         }
         .chartLegend(.hidden)

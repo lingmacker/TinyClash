@@ -42,44 +42,39 @@ struct TinyClashMark: Shape {
     }
 }
 
-/// 面板左上角品牌徽章：石墨底 + 银白流柱 + 暖橙脉冲点（未接管时退为柔和磨砂态）
+/// 面板左上角精密徽章：哑光炭黑连续体 + 骨白流柱 + 589 nm 钠金脉冲点
 struct TinyClashBadge: View {
     var active: Bool
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
         ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(
-                    active
-                    ? AnyShapeStyle(LinearGradient(
-                        colors: [Color(red: 0.215, green: 0.220, blue: 0.235),
-                                 Color(red: 0.145, green: 0.149, blue: 0.161)],
-                        startPoint: .top, endPoint: .bottom))
-                    : AnyShapeStyle(Theme.inset)
-                )
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(active ? Color.white.opacity(0.14) : Theme.panelBorder, lineWidth: 0.5)
+            shape.fill(
+                active
+                ? AnyShapeStyle(Color(.sRGB, red: 18 / 255, green: 19 / 255, blue: 18 / 255, opacity: 1))
+                : AnyShapeStyle(Theme.inset)
+            )
+            shape.strokeBorder(
+                active ? Color(.sRGB, red: 226 / 255, green: 222 / 255, blue: 211 / 255, opacity: 0.22) : Theme.panelBorder,
+                lineWidth: 0.5
+            )
             ZStack {
                 TinyClashLayerShape(kind: .secondary)
-                    .fill(active ? AnyShapeStyle(Color(red: 0.76, green: 0.79, blue: 0.84))
-                                 : AnyShapeStyle(.secondary.opacity(0.65)))
+                    .fill(active ? AnyShapeStyle(Color(.sRGB, red: 158 / 255, green: 155 / 255, blue: 146 / 255, opacity: 1))
+                                 : AnyShapeStyle(Theme.inkTertiary))
                 TinyClashLayerShape(kind: .primary)
-                    .fill(active
-                          ? AnyShapeStyle(LinearGradient(
-                              colors: [Color(red: 0.973, green: 0.969, blue: 0.953),
-                                       Color(red: 0.843, green: 0.863, blue: 0.886)],
-                              startPoint: .topLeading, endPoint: .bottomTrailing))
-                          : AnyShapeStyle(.secondary))
+                    .fill(active ? AnyShapeStyle(Color(.sRGB, red: 238 / 255, green: 234 / 255, blue: 224 / 255, opacity: 1))
+                                 : AnyShapeStyle(Theme.inkSecondary))
                 TinyClashLayerShape(kind: .pulse)
                     .fill(active
                           ? AnyShapeStyle(LinearGradient(
                               colors: [Theme.accentHighlight, Theme.brandPulseBottom],
                               startPoint: .top, endPoint: .bottom))
-                          : AnyShapeStyle(.tertiary))
+                          : AnyShapeStyle(Theme.inkTertiary))
             }
-            .frame(width: 20, height: 20)
+            .frame(width: 19, height: 19)
         }
-        .frame(width: 32, height: 32)
+        .frame(width: 30, height: 30)
     }
 }
 
@@ -96,23 +91,26 @@ private struct TinyClashLayerShape: Shape {
     }
 }
 
-/// 大号开关磁贴：系统代理 / TUN
+/// 精密开关板（系统代理 / TUN）：内嵌发射线记号 + 沿发射缝向右展开的光学漫射底 + 完整校准描边
 struct ToggleTile: View {
     var title: String
     var icon: String
     var isOn: Bool
     var enabled: Bool = true
+    var wavelength: Color = Theme.accent
+    var statusTint: Color = Theme.accentForeground
+    var activeFill: Color = Theme.controlFill
+    var doubled: Bool = true
     var action: (Bool) async -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var working = false
 
-    /// 深色外观用实心品牌橙卡片；浅色外观改用柔白杏底 + 实心品牌橙图标圆徽，避免大块饱和橙在白底上刺眼
-    private var usesSolidFill: Bool { isOn && colorScheme == .dark }
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        let borderOpacity: Double = colorScheme == .dark ? 0.44 : 0.50
+        let washStrength: Double = colorScheme == .dark ? 0.18 : 0.15
         Button {
             working = true
             Task {
@@ -120,66 +118,65 @@ struct ToggleTile: View {
                 working = false
             }
         } label: {
-            HStack(spacing: Theme.Space.s + 2) {
+            HStack(spacing: 9) {
+                EmissionBar(color: wavelength, doubled: doubled, height: 26, active: isOn && enabled)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(enabled ? Theme.inkPrimary : Theme.inkSecondary)
+                        .lineLimit(1)
+                    Text(isOn && enabled ? "已开启" : "已关闭")
+                        .font(.system(size: 10.5, weight: isOn && enabled ? .medium : .regular))
+                        .foregroundStyle(isOn && enabled ? statusTint : (enabled ? Theme.inkSecondary : Theme.inkTertiary))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
                 ZStack {
-                    if isOn {
-                        Circle().fill(usesSolidFill ? AnyShapeStyle(Color.white.opacity(0.2))
-                                                    : AnyShapeStyle(Theme.activeBadgeGradient))
-                    } else {
-                        Circle().fill(Theme.inset)
-                    }
                     if working {
-                        ProgressView().controlSize(.small).tint(isOn ? .white : nil)
+                        ProgressView().controlSize(.mini)
                     } else {
-                        Image(systemName: icon).font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                        Image(systemName: icon)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(isOn && enabled ? statusTint : Theme.inkTertiary)
                     }
                 }
-                .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.callout.weight(.semibold))
-                        .foregroundStyle(usesSolidFill ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    Text(isOn ? "已开启" : "已关闭")
-                        .font(.caption.weight(isOn && !usesSolidFill ? .medium : .regular))
-                        .foregroundStyle(
-                            usesSolidFill ? AnyShapeStyle(.white)
-                            : isOn ? AnyShapeStyle(Theme.accentForeground)
-                            : AnyShapeStyle(.secondary)
-                        )
-                }
-                Spacer(minLength: 0)
+                .frame(width: 22, height: 22)
             }
-            .padding(.horizontal, Theme.Space.m)
-            .padding(.vertical, Theme.Space.s + 2)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity)
-            .background(
-                shape.fill(
-                    usesSolidFill ? AnyShapeStyle(Theme.activeTileGradient)
-                    : isOn ? AnyShapeStyle(Theme.controlFill)
-                    : AnyShapeStyle(Theme.inset)
-                )
+            .background {
+                ZStack {
+                    shape.fill(Theme.panel)
+                    if isOn && enabled {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [wavelength.opacity(washStrength), wavelength.opacity(0.015)],
+                                startPoint: .leading,
+                                endPoint: UnitPoint(x: 0.72, y: 0.5)
+                            )
+                        )
+                    }
+                }
                 .overlay(
                     shape.strokeBorder(
-                        usesSolidFill ? AnyShapeStyle(Theme.activeTileStroke)
-                        : isOn ? AnyShapeStyle(Theme.accent.opacity(0.28))
-                        : AnyShapeStyle(Theme.panelBorder),
-                        lineWidth: isOn && !usesSolidFill ? 1 : 0.5
+                        isOn && enabled ? wavelength.opacity(borderOpacity) : Theme.panelBorder,
+                        lineWidth: isOn && enabled ? 0.85 : 0.5
                     )
                 )
-                .shadow(color: isOn ? Theme.activeTileShadow : .clear, radius: 2, y: 1)
-            )
+            }
             .contentShape(shape)
+            .hoverHighlight(cornerRadius: Theme.Radius.tile, enabled: enabled)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isOn)
         }
         .buttonStyle(PressableStyle())
         .disabled(!enabled || working)
-        .opacity(enabled ? 1 : 0.5)
         .accessibilityLabel(title)
         .accessibilityValue(isOn ? "已开启" : "已关闭")
     }
 }
 
-/// 路由带：模式 → 分组 → … → 节点 · 延迟
+/// 校准路由走廊：发射基准竖标 → 分组 → 终点节点 · 延迟
 struct RouteRibbon: View {
     @Environment(AppState.self) private var state
     var compact = false
@@ -187,30 +184,47 @@ struct RouteRibbon: View {
     var body: some View {
         let route = state.displayedRoute
         let chain = route?.chain ?? []
-        HStack(spacing: compact ? 5 : 6) {
-            if !compact { segment(state.currentMode.title + "模式", systemImage: modeIcon, emphasis: false) }
+        let running = state.isRunning
+        let hasLiveRoute = running && (state.currentMode == .direct || !chain.isEmpty)
+        HStack(spacing: compact ? 6 : 7) {
+            EmissionBar(
+                color: state.currentMode == .direct ? Theme.active : Theme.accent,
+                doubled: false,
+                height: compact ? 11 : 13,
+                active: hasLiveRoute
+            )
+            if !compact { segment(state.currentMode.title + "模式", systemImage: modeIcon, emphasis: false, active: running) }
             if state.currentMode == .direct {
                 if !compact { arrow }
-                segment("所有流量直连", systemImage: nil, emphasis: true)
+                segment("所有流量直连", systemImage: nil, emphasis: true, direct: running, active: running)
             } else if chain.isEmpty {
                 if !compact { arrow }
-                Text(state.proxies.isEmpty ? "加载策略组…" : "暂无策略组").font(font).foregroundStyle(.secondary)
+                Text(state.proxies.isEmpty ? "加载策略组…" : "暂无策略组")
+                    .font(font)
+                    .foregroundStyle(Theme.inkSecondary)
             } else {
                 ForEach(Array(chain.enumerated()), id: \.offset) { i, name in
                     if i > 0 || !compact { arrow }
-                    segment(name, systemImage: nil, emphasis: i == chain.count - 1)
+                    segment(name, systemImage: nil, emphasis: i == chain.count - 1, active: running)
                 }
-                LatencyLabel(ms: route?.delay, font: Theme.numeral(compact ? 11 : 12, weight: .medium))
-                    .padding(.leading, 2)
+                Spacer(minLength: 4)
+                if running {
+                    LatencyLabel(ms: route?.delay, size: compact ? 10.5 : 11.5, weight: .medium)
+                } else {
+                    Text("未生效")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.inkTertiary)
+                }
             }
-            Spacer(minLength: 0)
+            if state.currentMode == .direct || chain.isEmpty {
+                Spacer(minLength: 0)
+            }
         }
         .lineLimit(1)
-        // 紧凑版在首页包在可点击按钮里，由按钮提供提示
         .help(compact ? "" : "当前出站路径：从主策略组（\(state.primaryGroup?.name ?? "—")）解析到最终节点")
     }
 
-    private var font: Font { compact ? .caption : .callout }
+    private var font: Font { compact ? .system(size: 11.5) : .callout }
 
     private var modeIcon: String {
         switch state.currentMode {
@@ -222,21 +236,32 @@ struct RouteRibbon: View {
 
     private var arrow: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: compact ? 8 : 9, weight: .bold))
-            .foregroundStyle(.tertiary)
+            .font(.system(size: compact ? 8 : 9, weight: .semibold))
+            .foregroundStyle(Theme.inkTertiary)
     }
 
-    private func segment(_ text: String, systemImage: String?, emphasis: Bool) -> some View {
+    @ViewBuilder
+    private func segment(_ text: String, systemImage: String?, emphasis: Bool, direct: Bool = false, active: Bool = true) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         HStack(spacing: 4) {
-            if let systemImage { Image(systemName: systemImage).font(.system(size: compact ? 10 : 11, weight: .semibold)) }
-            Text(text).font(emphasis ? font.weight(.semibold) : font)
+            if let systemImage {
+                Image(systemName: systemImage).font(.system(size: compact ? 9.5 : 10.5, weight: .medium))
+            }
+            Text(text)
+                .font(emphasis ? font.weight(.semibold) : font)
                 .layoutPriority(emphasis ? 1 : 0)
         }
-        .foregroundStyle(emphasis ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-        .padding(.horizontal, compact ? 6 : 8)
-        .padding(.vertical, compact ? 3 : 4)
-        .background(emphasis ? AnyShapeStyle(Theme.selectedSurface) : AnyShapeStyle(Theme.inset),
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))
+        .foregroundStyle(!active ? Theme.inkSecondary : direct ? Theme.active : emphasis ? Theme.inkPrimary : Theme.inkSecondary)
+        .padding(.horizontal, emphasis ? (compact ? 6 : 8) : (compact ? 2 : 6))
+        .padding(.vertical, emphasis ? (compact ? 2.5 : 3.5) : (compact ? 1 : 3))
+        .background {
+            if emphasis {
+                shape.fill(active ? Theme.selectedSurface : Theme.inset)
+                    .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+            } else if !compact {
+                shape.fill(Theme.inset)
+            }
+        }
         .truncationMode(.middle)
         .layoutPriority(emphasis ? 1 : 0)
     }
@@ -251,72 +276,96 @@ struct PanelConfirmation: Identifiable {
     var action: @MainActor () -> Void
 }
 
-/// 绘制在面板内部的确认框：遮住面板内容，⎋ 取消；破坏性按钮不绑定回车，避免误删
+/// 面板内确认框：哑光连续体板 + 精密描边；破坏性操作无回车快捷键
 struct ConfirmationOverlay: View {
     @Environment(AppState.self) private var state
     let confirmation: PanelConfirmation
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+        let btnShape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
         ZStack {
-            Theme.canvas.opacity(0.72)
+            Theme.canvas.opacity(0.78)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { state.confirmation = nil }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text(confirmation.title).font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(confirmation.message).font(.callout).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    EmissionBar(color: confirmation.destructive ? Theme.failure : Theme.accent,
+                                doubled: !confirmation.destructive, height: 15)
+                    Text(confirmation.title)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Theme.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(confirmation.message)
+                    .font(.callout)
+                    .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 HStack(spacing: Theme.Space.s) {
-                    Button { state.confirmation = nil } label: { Text("取消").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered)
-                        .keyboardShortcut(.cancelAction)
+                    Button { state.confirmation = nil } label: {
+                        Text("取消")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(Theme.inkPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6.5)
+                            .background(Theme.inset, in: btnShape)
+                            .overlay(btnShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+                            .contentShape(btnShape)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .keyboardShortcut(.cancelAction)
+
                     Button(role: confirmation.destructive ? .destructive : nil) {
                         state.confirmation = nil
                         confirmation.action()
                     } label: {
-                        // 红色文字不依赖窗口是否激活；系统的醒目样式在非活动窗口里会变灰
+                        let tint = confirmation.destructive ? Theme.failure : Theme.accentForeground
                         Text(confirmation.confirmTitle)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(confirmation.destructive ? Theme.failure : Theme.accentForeground)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(tint)
                             .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6.5)
+                            .background(tint.opacity(0.12), in: btnShape)
+                            .overlay(btnShape.strokeBorder(tint.opacity(0.45), lineWidth: 0.75))
+                            .contentShape(btnShape)
                     }
-                        .buttonStyle(.bordered)
+                    .buttonStyle(PressableStyle())
                 }
-                .controlSize(.large)
                 .padding(.top, 4)
             }
             .padding(Theme.Space.l)
-            .frame(width: 290)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
-                    .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
-            )
-            .shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 18, y: 6)
+            .frame(width: 294)
+            .background(Theme.panel, in: shape)
+            .overlay(shape.strokeBorder(Theme.strongBorder, lineWidth: 0.75))
+            .shadow(color: Color(nsColor: .shadowColor).opacity(0.22), radius: 16, y: 6)
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
         }
     }
 }
 
-/// 状态指示：运行中 / 未接管 / 内核状态
+/// 状态指示徽章：精密方形光谱记号 + 清晰状态文本
 struct StatusBadge: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        let isLive = state.isProxying && !state.restarting && !state.quitting
         HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(.system(size: 10, weight: .medium))
+            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                .fill(color)
+                .frame(width: 4.5, height: 4.5)
+            Text(text)
+                .font(.system(size: 10, weight: .medium))
         }
         .foregroundStyle(color)
-        .padding(.horizontal, 6)
-        .frame(height: 16)
-        .background(state.isProxying && !state.restarting && !state.quitting
-                    ? Theme.statusActiveFill : color.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))
+        .padding(.horizontal, 6.5)
+        .frame(height: 17)
+        .background(isLive ? Theme.statusActiveFill : color.opacity(0.11), in: shape)
+        .overlay(shape.strokeBorder(color.opacity(isLive ? 0.28 : 0.24), lineWidth: 0.5))
     }
 
     private var text: String {
@@ -331,34 +380,81 @@ struct StatusBadge: View {
     }
 
     private var color: Color {
-        if state.quitting { return .secondary }
+        if state.quitting { return Theme.inkSecondary }
         if state.restarting { return Theme.warningText }
         switch state.coreState {
-        case .running: return state.isProxying ? Theme.statusActive : .secondary
+        case .running: return state.isProxying ? Theme.statusActive : Theme.inkSecondary
         case .starting: return Theme.warningText
-        // 停止时流量不经过代理，和异常一样用红色醒目提示
         case .stopped: return Theme.failure
         case .failed: return Theme.failure
         }
     }
 }
 
-/// 上下行速度读数
+/// 上下行速度读数：左侧 26pt 光谱结构竖标框定标签与大号等宽制表数字
 struct SpeedReadout: View {
     var label: String
     var icon: String
     var value: Int64
     var tint: Color
-    var size: CGFloat = 20
+    var size: CGFloat = 19
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(label, systemImage: icon)
-                .font(.caption.weight(.medium))
+        HStack(alignment: .center, spacing: 7) {
+            EmissionBar(color: tint, doubled: false, height: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 3.5) {
+                    Image(systemName: icon)
+                        .font(.system(size: 8.5, weight: .semibold))
+                    Text(label)
+                        .font(.system(size: 10.5, weight: .medium))
+                }
                 .foregroundStyle(tint)
-            Text(Format.speed(value))
-                .font(Theme.numeral(size))
-                .contentTransition(.numericText())
+                Text(Format.speed(value))
+                    .font(Theme.numeral(size, weight: .semibold))
+                    .foregroundStyle(Theme.inkPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .contentTransition(.numericText())
+            }
         }
+    }
+}
+
+/// 精密搜索框：凹槽井底 + 0.5pt 矿灰框线 + 内联清除按钮
+struct PanelSearchField: View {
+    var placeholder: String
+    @Binding var text: String
+    var accessibilityLabel: String? = nil
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Theme.inkTertiary)
+            TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.inkTertiary)) {
+                Text(accessibilityLabel ?? placeholder)
+            }
+            .labelsHidden()
+            .textFieldStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.inkPrimary)
+            .accessibilityLabel(accessibilityLabel ?? placeholder)
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.inkTertiary)
+                }
+                .buttonStyle(.plain)
+                .help("清空搜索")
+                .accessibilityLabel("清空搜索")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5.5)
+        .background(Theme.inset, in: shape)
+        .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
     }
 }

@@ -42,26 +42,27 @@ struct RequestLogsPage: View {
                     .help("只清空内存中的日志，不断开连接；已有活跃连接不会被重复加入")
             }
             VStack(alignment: .leading, spacing: 8) {
-                TextField("搜索域名、进程或策略", text: $search)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("搜索请求日志")
+                PanelSearchField(placeholder: "搜索域名、进程或策略", text: $search, accessibilityLabel: "搜索请求日志")
                 HStack {
-                    Text("\(entries.count) 条记录")
+                    HStack(spacing: 2) {
+                        Text("\(entries.count)").font(Theme.numeral(10, weight: .medium))
+                        Text("条记录")
+                    }
                     Spacer()
                     Text("最近 \(state.requestLog.limit) 条 · 仅内存")
                 }
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(Theme.inkSecondary)
                 if let error = state.connectionStreamError {
                     Text(error).font(.caption2).foregroundStyle(Theme.failure)
                         .lineLimit(3).textSelection(.enabled)
                 } else if !state.isRunning && !state.requestLog.entries.isEmpty {
                     Text("内核未运行，以下为停止前的采样记录。")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(Theme.inkSecondary)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
-            Divider()
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             if entries.isEmpty {
                 emptyState
             } else {
@@ -117,12 +118,12 @@ private struct RequestLogCard: View {
     }
 
     private var statusColor: Color {
-        guard entry.isActive else { return .secondary }
+        guard entry.isActive else { return Theme.inkSecondary }
         return isLive ? Theme.active : Theme.warningText
     }
 
     private var ruleColor: Color {
-        guard !entry.connection.rule.isEmpty else { return .secondary }
+        guard !entry.connection.rule.isEmpty else { return Theme.inkSecondary }
         return Theme.ruleTypeTint(ConfigOverlay.yamlRuleType(entry.connection.rule))
     }
 
@@ -131,10 +132,12 @@ private struct RequestLogCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(entry.connection.metadata.displayHost)
-                    .font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(Theme.inkPrimary)
+                    .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                    .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.inkTertiary)
             }
             HStack(spacing: 6) {
                 Tag(text: entry.connection.metadata.network.uppercased(),
@@ -144,7 +147,7 @@ private struct RequestLogCard: View {
                     .font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 if let node = entry.node, node != entry.policy {
                     Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.inkTertiary)
                     Text(node)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Theme.outboundNodeTint(node))
@@ -155,11 +158,11 @@ private struct RequestLogCard: View {
             HStack(spacing: 6) {
                 Text(entry.startedAt, format: .dateTime.hour().minute().second())
                     .font(Theme.numeral(10, weight: .regular))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkSecondary)
                 HStack(spacing: 4) {
-                    Circle()
-                        .fill(entry.isActive ? AnyShapeStyle(statusColor) : AnyShapeStyle(.tertiary))
-                        .frame(width: 5, height: 5)
+                    RoundedRectangle(cornerRadius: 1, style: .continuous)
+                        .fill(entry.isActive ? statusColor : Theme.inkTertiary)
+                        .frame(width: 4.5, height: 4.5)
                     Text(statusText)
                         .font(.caption2.weight(entry.isActive ? .medium : .regular))
                         .foregroundStyle(statusColor)
@@ -171,9 +174,9 @@ private struct RequestLogCard: View {
                     .lineLimit(1).truncationMode(.middle)
             }
         }
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .foregroundStyle(Theme.inkPrimary)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .contentShape(Rectangle())
@@ -191,12 +194,12 @@ private struct RequestLogDetailPage: View {
     }
 
     private var statusColor: Color {
-        guard entry.isActive else { return .secondary }
+        guard entry.isActive else { return Theme.inkSecondary }
         return isLive ? Theme.active : Theme.warningText
     }
 
     private var ruleColor: Color {
-        guard !entry.connection.rule.isEmpty else { return .secondary }
+        guard !entry.connection.rule.isEmpty else { return Theme.inkSecondary }
         return Theme.ruleTypeTint(ConfigOverlay.yamlRuleType(entry.connection.rule))
     }
 
@@ -213,6 +216,7 @@ private struct RequestLogDetailPage: View {
                     .help("断开此连接")
                 }
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     PanelSection(title: "目标") {
@@ -223,7 +227,7 @@ private struct RequestLogDetailPage: View {
                     PanelSection(title: "实际策略链", footer: "来自该连接的内核记录，不根据当前选中的节点推测。") {
                         if entry.route.isEmpty {
                             Text("内核未提供策略链")
-                                .font(.callout).foregroundStyle(.secondary)
+                                .font(.callout).foregroundStyle(Theme.inkSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         } else {
                             routeChainView
@@ -248,9 +252,9 @@ private struct RequestLogDetailPage: View {
                         valueRow("目标 IP", entry.connection.metadata.destinationIP.isEmpty ? "内核未提供" : entry.connection.metadata.destinationIP)
                         PanelRow(title: "状态", divider: false) {
                             HStack(spacing: 5) {
-                                Circle()
-                                    .fill(entry.isActive ? AnyShapeStyle(statusColor) : AnyShapeStyle(.tertiary))
-                                    .frame(width: 6, height: 6)
+                                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                                    .fill(entry.isActive ? statusColor : Theme.inkTertiary)
+                                    .frame(width: 4.5, height: 4.5)
                                 Text(statusText)
                                     .font(.caption.weight(entry.isActive ? .medium : .regular))
                                     .foregroundStyle(statusColor)
@@ -274,7 +278,7 @@ private struct RequestLogDetailPage: View {
         var composed = Text("")
         for (index, item) in entry.route.enumerated() {
             if index > 0 {
-                composed = composed + Text(" → ").foregroundColor(.secondary)
+                composed = composed + Text(" → ").foregroundColor(Theme.inkSecondary)
             }
             let color = index == lastIndex ? Theme.outboundNodeTint(item) : Theme.policyTint(item)
             composed = composed + Text(item).foregroundColor(color)
@@ -284,7 +288,7 @@ private struct RequestLogDetailPage: View {
 
     private func valueRow(_ title: String, _ value: String, divider: Bool = true) -> some View {
         PanelRow(title: title, divider: divider) {
-            Text(value).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.caption).foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.trailing).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }

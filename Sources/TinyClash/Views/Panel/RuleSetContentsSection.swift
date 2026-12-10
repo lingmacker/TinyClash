@@ -24,19 +24,19 @@ struct RuleSetContentsSection: View {
         let filtered = contents.map { filteredEntries($0.entries) } ?? []
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text("规则集内容").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("规则集内容").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.inkSecondary)
                 Spacer()
                 if let contents, let definition {
                     Text(summary(contents, filteredCount: filtered.count, definition: definition))
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(Theme.inkSecondary)
                         .lineLimit(1).truncationMode(.middle)
                         .help(contents.file?.path ?? "内联规则集")
                 }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 2)
             if let error {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(error).font(.caption).foregroundStyle(.secondary)
+                    Text(error).font(.caption).foregroundStyle(Theme.inkSecondary)
                         .lineLimit(4).textSelection(.enabled)
                     Button("重试") { Task { await load() } }
                         .font(.caption).buttonStyle(.borderless)
@@ -55,15 +55,14 @@ struct RuleSetContentsSection: View {
     private func entryList(_ contents: RuleSetContents, entries: [String], definition: RuleProviderDefinition) -> some View {
         let classical = definition.behavior == "classical"
         if contents.entries.count > 1 {
-            TextField("搜索规则集", text: $search)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("搜索规则集条目")
+            PanelSearchField(placeholder: "搜索规则集", text: $search, accessibilityLabel: "搜索规则集条目")
         }
         if entries.isEmpty {
             Text(search.isEmpty ? "规则集为空" : "没有匹配的规则")
-                .font(.caption).foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+                .font(.caption).foregroundStyle(Theme.inkSecondary)
+                .padding(.horizontal, 2)
         } else {
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(entries.indices, id: \.self) { index in
                     let entry = entries[index]
@@ -75,7 +74,8 @@ struct RuleSetContentsSection: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(Theme.inset, in: RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
+            .background(Theme.inset, in: shape)
+            .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
         }
     }
 
@@ -133,7 +133,7 @@ private struct RuleSetEntryRow: View {
         }
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { if divider { Divider().opacity(0.5) } }
+        .overlay(alignment: .bottom) { if divider { Rectangle().fill(Theme.panelBorder).frame(height: 0.5) } }
         .contentShape(Rectangle())
     }
 

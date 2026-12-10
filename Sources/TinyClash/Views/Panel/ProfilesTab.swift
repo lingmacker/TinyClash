@@ -39,9 +39,12 @@ struct ProfilesTab: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            // 与「策略」「规则」一致：操作放在顶部工具栏
             HStack(spacing: 10) {
-                Text("\(state.profiles.count) 个配置").foregroundStyle(.secondary)
+                HStack(spacing: 3) {
+                    Text("\(state.profiles.count)").font(Theme.numeral(11.5, weight: .medium))
+                    Text("个配置").font(.system(size: 11.5))
+                }
+                .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
                 Button { viewingNodes = true } label: {
                     Label("节点列表", systemImage: "server.rack")
@@ -57,8 +60,6 @@ struct ProfilesTab: View {
                 } label: {
                     Label("添加", systemImage: "plus")
                 }
-                // borderless 按钮样式下菜单标签会被 AppKit 按系统字号重绘；plain 样式才沿用
-                // 这里的 caption 字号，与旁边的工具栏按钮一样大
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
@@ -68,13 +69,14 @@ struct ProfilesTab: View {
             }
             .font(Theme.toolbarFont)
             .buttonStyle(.borderless)
-            .padding(14)
-            Divider()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
                 VStack(spacing: Theme.Space.s) {
                     if state.profiles.isEmpty {
                         Text("还没有配置。添加订阅链接，或导入 mihomo 官方格式的 YAML 文件。")
-                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            .font(.caption).foregroundStyle(Theme.inkSecondary).multilineTextAlignment(.center)
                             .padding(.vertical, 40)
                     }
                     ForEach(state.profiles) { p in
@@ -96,6 +98,7 @@ private struct ProfileCard: View {
 
     var body: some View {
         let selected = state.selectedProfileID == profile.id
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
         ZStack(alignment: .topTrailing) {
             Button {
                 guard !selected else { return }
@@ -103,16 +106,19 @@ private struct ProfileCard: View {
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.quaternary))
-                        Text(profile.name).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                        EmissionBar(color: Theme.accent, doubled: true, height: 14, active: selected)
+                        Text(profile.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selected ? Theme.accentForeground : Theme.inkPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                         Tag(text: profile.kind == .remote ? "订阅" : "本地")
                         if locallyModified {
                             Tag(text: "本地已修改", tint: Theme.warningText, icon: "pencil")
                                 .help("此订阅在本地改过，已暂停自动更新；手动更新会覆盖修改（覆盖前自动备份）")
                         }
                     }
-                    .padding(.trailing, 56) // 仅标题为右上角操作留位，流量行使用整宽
+                    .padding(.trailing, 56)
                     HStack(spacing: Theme.Space.s) {
                         TimelineView(.periodic(from: .now, by: 60)) { context in
                             Text("更新于 \(Format.updateAge(profile.updatedAt, now: context.date))")
@@ -121,10 +127,10 @@ private struct ProfileCard: View {
                             SubscriptionExpireLabel(date: exp)
                         }
                     }
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    .padding(.leading, 22)
+                    .font(.caption2).foregroundStyle(Theme.inkSecondary).lineLimit(1)
+                    .padding(.leading, 11)
                     if let sub = profile.subscription, sub.total > 0 {
-                        SubscriptionUsageBar(subscription: sub).padding(.leading, 22)
+                        SubscriptionUsageBar(subscription: sub).padding(.leading, 11)
                     } else if profile.subscription == nil,
                               let providerSubs = state.providerSubscriptions[profile.id], !providerSubs.isEmpty {
                         ForEach(providerSubs) { item in
@@ -135,18 +141,18 @@ private struct ProfileCard: View {
                                         SubscriptionExpireLabel(date: exp)
                                     }
                                 }
-                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption2).foregroundStyle(Theme.inkSecondary).lineLimit(1)
                                 if item.subscription.total > 0 {
                                     SubscriptionUsageBar(subscription: item.subscription)
                                 }
                             }
-                            .padding(.leading, 22)
+                            .padding(.leading, 11)
                         }
                     }
                     if let message = state.profileUpdateErrors[profile.id] {
                         Label("自动更新失败：\(message)", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption2).foregroundStyle(Theme.failure).lineLimit(2)
-                            .padding(.leading, 22)
+                            .padding(.leading, 11)
                             .help(message)
                     }
                 }
@@ -165,8 +171,8 @@ private struct ProfileCard: View {
                             Image(systemName: "arrow.clockwise")
                         }
                         .buttonStyle(.borderless)
-                        .tint(.secondary)
-                        .foregroundStyle(.secondary)
+                        .tint(Theme.inkSecondary)
+                        .foregroundStyle(Theme.inkSecondary)
                         .disabled(!state.canUpdateProfile(profile.id))
                         .help("更新订阅")
                         .accessibilityLabel("更新订阅")
@@ -175,12 +181,11 @@ private struct ProfileCard: View {
                 menu
             }
         }
-        .panel(padding: 12)
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
-                .strokeBorder(selected ? Theme.accent.opacity(0.55) : .clear, lineWidth: 1)
-        )
-        .hoverHighlight()
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(selected ? Theme.controlFill : Theme.panel, in: shape)
+        .overlay(shape.strokeBorder(selected ? Theme.accent.opacity(0.48) : Theme.panelBorder, lineWidth: selected ? 0.85 : 0.5))
+        .hoverHighlight(cornerRadius: Theme.Radius.panel)
     }
 
     private var menu: some View {
@@ -212,8 +217,8 @@ private struct ProfileCard: View {
         } label: { Image(systemName: "ellipsis.circle") }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .tint(.secondary)
-            .foregroundStyle(.secondary)
+            .tint(Theme.inkSecondary)
+            .foregroundStyle(Theme.inkSecondary)
             .fixedSize()
             .help("更多操作")
             .accessibilityLabel("「\(profile.name)」的更多操作")
@@ -227,7 +232,6 @@ private struct ProfileCard: View {
         return "更新订阅"
     }
 
-    /// 不可用的原因直接写在菜单项标题里，不再额外放一条不能点的说明
     private var nodeUpdateTitle: String {
         if isUpdatingNodes { return "正在更新订阅节点…" }
         if state.selectedProfileID != profile.id { return "更新订阅节点（需先切换到此配置）" }
@@ -273,26 +277,31 @@ struct SubscriptionExpireLabel: View {
             if soon { Image(systemName: "exclamationmark.circle.fill") }
             Text("到期 \(date.formatted(date: .numeric, time: .omitted))")
         }
-        .foregroundStyle(soon ? Theme.warningText : .secondary)
+        .foregroundStyle(soon ? Theme.warningText : Theme.inkSecondary)
     }
 }
 
+/// 精密用量校准轨：凹槽细轨 + 589 nm / 615 nm / 656 nm 光谱条 + 等宽数值
 struct SubscriptionUsageBar: View {
     let subscription: SubscriptionInfo
 
     var body: some View {
         let ratio = min(Double(subscription.used) / Double(subscription.total), 1)
         let tint = ratio > 0.9 ? Theme.failure : ratio > 0.75 ? Theme.warning : Theme.accent
+        let trackShape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
         HStack(spacing: Theme.Space.s) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.inset)
-                    Capsule().fill(tint).frame(width: max(4, geo.size.width * ratio))
+                    trackShape.fill(Theme.inset)
+                        .overlay(trackShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+                    trackShape.fill(tint)
+                        .frame(width: max(3, geo.size.width * ratio))
                 }
             }
             .frame(height: 4)
             Text("\(Format.bytes(subscription.used)) / \(Format.bytes(subscription.total))")
-                .font(Theme.numeral(10, weight: .regular)).foregroundStyle(.secondary)
+                .font(Theme.numeral(10, weight: .regular))
+                .foregroundStyle(Theme.inkSecondary)
                 .fixedSize()
         }
     }
@@ -324,6 +333,7 @@ private struct AddSubscriptionPage: View {
                         .disabled(url.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 PanelSection(footer: "订阅需返回 mihomo / Clash 格式的 YAML；添加时会用内核校验。") {
                     PanelRow(title: "订阅链接") {
@@ -334,7 +344,7 @@ private struct AddSubscriptionPage: View {
                     }
                 }
                 if loading {
-                    Text("下载并校验中…").font(.caption).foregroundStyle(.secondary)
+                    Text("下载并校验中…").font(.caption).foregroundStyle(Theme.inkSecondary)
                 }
                 if let error {
                     ScrollView {
@@ -388,6 +398,7 @@ private struct EditProfilePage: View {
                 .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty
                           || (profile.kind == .remote && (profile.url ?? "").trimmingCharacters(in: .whitespaces).isEmpty))
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 PanelSection {
                     PanelRow(title: "名称", divider: profile.kind == .remote) {

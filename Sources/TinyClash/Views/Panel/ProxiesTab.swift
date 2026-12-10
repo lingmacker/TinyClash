@@ -2,13 +2,19 @@ import SwiftUI
 
 struct ProxiesTab: View {
     @Environment(AppState.self) private var state
-    @State private var openGroup: String? = {
-        #if TINYCLASH_PREVIEW
-        return UserDefaults.standard.string(forKey: "uiOpenGroup")
-        #else
-        return nil
-        #endif
-    }()
+    @State private var openGroup: String?
+
+    init(initialOpenGroup: String? = nil) {
+        if let initialOpenGroup {
+            _openGroup = State(initialValue: initialOpenGroup)
+        } else {
+            #if TINYCLASH_PREVIEW
+            _openGroup = State(initialValue: UserDefaults.standard.string(forKey: "uiOpenGroup"))
+            #else
+            _openGroup = State(initialValue: nil)
+            #endif
+        }
+    }
 
     @State private var route = Route.list
     @State private var offlineGroups: [ProxyItem] = []
@@ -101,7 +107,11 @@ struct ProxiesTab: View {
         let groups = displayedGroups
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text("\(groups.count) 个策略组").foregroundStyle(.secondary)
+                HStack(spacing: 3) {
+                    Text("\(groups.count)").font(Theme.numeral(11.5, weight: .medium))
+                    Text("个策略组").font(.system(size: 11.5))
+                }
+                .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
                 Button {
                     Task { await state.testGroups(state.visibleGroups.map(\.name)) }
@@ -124,8 +134,9 @@ struct ProxiesTab: View {
             }
             .font(Theme.toolbarFont)
             .buttonStyle(.borderless)
-            .padding(14)
-            Divider()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             if state.coreState == .starting {
                 if state.currentMode != .direct && !groups.isEmpty {
                     groupList(groups)
@@ -152,7 +163,7 @@ struct ProxiesTab: View {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 ForEach(groups) { group in
                     Button { openGroup = group.name } label: {
-                        GroupCard(group: group).hoverHighlight()
+                        GroupCard(group: group).hoverHighlight(cornerRadius: Theme.Radius.panel)
                     }
                     .buttonStyle(PressableStyle())
                     .contextMenu {
@@ -191,51 +202,81 @@ private struct GroupCard: View {
     let group: ProxyItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                Text(group.name).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                Text(group.name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.inkPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 Tag(text: typeTitle(group.type), tint: Theme.groupTypeTint(group.type))
                 Spacer(minLength: 4)
                 if state.testingGroups.contains(group.name) { ProgressView().controlSize(.mini) }
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(Theme.inkTertiary)
             }
             HStack(spacing: 6) {
                 let isOffline = !state.isRunning
-                // 当前选择是子分组时一路解析到最终节点，与首页出站路径一致
                 let chain = Array(state.resolvedChain(from: group).dropFirst())
                 let routeText = isOffline ? "内核未运行" : (chain.isEmpty ? "—" : chain.joined(separator: " › "))
                 Text(routeText)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                    .font(.caption)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
                     .help(chain.joined(separator: " › "))
                 Spacer(minLength: 4)
                 if !isOffline, let last = chain.last { LatencyLabel(ms: state.delay(of: last)) }
             }
             HealthStrip(members: group.all ?? [])
         }
-        .panel(padding: 12)
+        .panel(padding: 11)
         .contentShape(Rectangle())
     }
 }
 
-/// 每个成员一格，颜色即延迟（最多显示 28 格，以免超出卡片宽度）
+/// 光谱发射刻度带：通栏底缘微刻度标尺 + 成员光谱竖线 + 右对齐成员计数
 private struct HealthStrip: View {
     @Environment(AppState.self) private var state
     let members: [String]
     private let limit = 28
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(members.prefix(limit), id: \.self) { name in
-                let d = state.delay(of: name)
-                Capsule()
-                    .fill(d == nil ? Color.secondary.opacity(0.22) : Theme.latencyDot(d))
-                    .frame(width: 6, height: 6)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        ZStack(alignment: .leading) {
+            Canvas { ctx, size in
+                let step: CGFloat = 6
+                var x: CGFloat = 6
+                while x < size.width - 30 {
+                    let isMajor = Int(x / step) % 5 == 0
+                    let h: CGFloat = isMajor ? 4 : 2.5
+                    let rect = CGRect(x: x, y: size.height - h - 1, width: 0.5, height: h)
+                    ctx.fill(Path(rect), with: .color(Theme.panelBorder))
+                    x += step
+                }
             }
-            if members.count > limit {
-                Text("+\(members.count - limit)").font(.system(size: 10)).foregroundStyle(.secondary).fixedSize()
+            .allowsHitTesting(false)
+
+            HStack(spacing: 3) {
+                ForEach(members.prefix(limit), id: \.self) { name in
+                    let d = state.delay(of: name)
+                    RoundedRectangle(cornerRadius: 0.75, style: .continuous)
+                        .fill(d == nil ? Theme.inkTertiary.opacity(0.32) : Theme.latencyDot(d))
+                        .frame(width: 2.2, height: d == nil ? 5 : 8.5)
+                }
+                Spacer(minLength: 4)
+                Text(members.count > limit ? "+\(members.count - limit)" : "\(members.count)")
+                    .font(Theme.numeral(9.5, weight: .regular))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize()
             }
+            .padding(.horizontal, 6)
         }
+        .frame(height: 16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.inset, in: shape)
+        .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
         .accessibilityHidden(true)
     }
 }
@@ -259,7 +300,6 @@ private struct GroupDetail: View {
     @State private var search = ""
     @AppStorage("sortNodesByDelay") private var sortByDelay = false
 
-    /// 组内节点协议都相同时，每行重复协议名没有信息量，只在混用时显示
     private var showsProtocol: Bool {
         let builtin = ProfileNodes.builtinProxyTypes
         return Set((group.all ?? []).compactMap { state.proxies[$0] }
@@ -270,7 +310,6 @@ private struct GroupDetail: View {
         let all = group.all ?? []
         let filtered = search.isEmpty ? all : all.filter { $0.localizedCaseInsensitiveContains(search) }
         guard sortByDelay else { return filtered }
-        // 未测速和超时（0）的排在后面，其余按延迟升序；稳定排序保留原顺序
         func key(_ name: String) -> Int {
             guard let d = state.delay(of: name), d > 0 else { return .max }
             return d
@@ -290,7 +329,6 @@ private struct GroupDetail: View {
         let showProto = showsProtocol
         return VStack(spacing: 0) {
             SubpageHeader(title: group.name, back: back) {
-                // 只保留两个常用操作；编辑、删除这类低频操作收进 ⋯ 菜单，删除不再紧挨着其他按钮
                 HStack(spacing: 10) {
                     let testing = state.testingGroups.contains(group.name)
                     Button { Task { await state.testGroup(group.name) } } label: { TestingLabel(testing: testing) }
@@ -316,35 +354,33 @@ private struct GroupDetail: View {
                     .menuStyle(.borderlessButton)
                     .controlSize(.small)
                     .menuIndicator(.hidden)
-                    .tint(.secondary)
-                    .foregroundStyle(.secondary)
+                    .tint(Theme.inkSecondary)
+                    .foregroundStyle(Theme.inkSecondary)
                     .fixedSize()
                     .help("排序与编辑")
                     .accessibilityLabel("「\(group.name)」的更多操作")
                 }
             }
             if (group.all?.count ?? 0) > 10 {
-                TextField("搜索节点", text: $search)
-                    .textFieldStyle(.roundedBorder)
+                PanelSearchField(placeholder: "搜索节点", text: $search)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 8)
             }
             if isOffline {
                 Text("内核未运行，启动后可切换节点与测速；仍可编辑或删除此策略组")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Theme.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 7)
             } else if !group.isSelectable {
                 Text("\(typeTitle(group.type))分组由内核自动选择节点，无法手动切换")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Theme.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 7)
             }
-            Divider()
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
-                // 两列节点卡片：一屏能看到的节点数约为单列的两倍
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s),
                                     GridItem(.flexible(), spacing: Theme.Space.s)],
                           spacing: Theme.Space.s) {
@@ -377,11 +413,9 @@ private struct GroupDetail: View {
     }
 }
 
-/// 节点卡片：整张卡片是选择按钮；右下角的延迟读数是独立的测速按钮。
-/// 仅接收纯值参数并实现 Equatable，避免单节点测速完成时全表重绘。
+/// 节点卡片：哑光工作板 + 选中态 589 nm 双钠金发射线与描边；右下角独立延迟测速按钮
 struct NodeCell: View, Equatable {
     let name: String
-    /// 参与比较：闭包捕获了所属策略组，换组时必须重建，否则会对旧组执行选择
     var groupName: String = ""
     var selected: Bool = false
     var canSelect: Bool = false
@@ -419,8 +453,8 @@ struct NodeCell: View, Equatable {
             .accessibilityAction(named: "测试延迟", onTest)
             if showLatency {
                 latency
-                    .padding(.trailing, 10)
-                    .padding(.bottom, 8)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 7)
             }
         }
         .help(name)
@@ -433,31 +467,37 @@ struct NodeCell: View, Equatable {
     }
 
     private func card(selected: Bool, detail: String?) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                if selected {
+                    EmissionBar(color: Theme.accent, doubled: true, height: 12)
+                }
                 Text(name)
-                    .font(.callout.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? AnyShapeStyle(Theme.accentForeground) : AnyShapeStyle(.primary))
-                    .lineLimit(1).truncationMode(.middle)
+                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Theme.accentForeground : Theme.inkPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                 Spacer(minLength: 0)
                 if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11))
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(Theme.accentForeground)
                 }
             }
             Text(detail ?? " ")
-                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                .padding(.trailing, 56)
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.inkSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+                .padding(.trailing, 46)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Theme.controlFill : Theme.panel,
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
-            .strokeBorder(selected ? Theme.accent.opacity(0.45) : Theme.panelBorder, lineWidth: selected ? 1 : 0.5))
-        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
+        .background(selected ? Theme.controlFill : Theme.panel, in: shape)
+        .overlay(shape.strokeBorder(selected ? Theme.accent.opacity(0.48) : Theme.panelBorder, lineWidth: selected ? 0.85 : 0.5))
+        .contentShape(shape)
         .hoverHighlight(cornerRadius: Theme.Radius.tile)
     }
 
@@ -490,6 +530,9 @@ struct TestingLabel: View {
 struct EmptyHint: View {
     var text: String
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(Theme.inkSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

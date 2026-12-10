@@ -3,7 +3,13 @@ import SwiftUI
 struct RulesTab: View {
     @Environment(AppState.self) private var state
     @State private var route = Route.list
-    @State private var rules: [RuleItem] = []
+    @State private var rules: [RuleItem]
+    private let seededRules: Bool
+
+    init(initialRules: [RuleItem] = []) {
+        _rules = State(initialValue: initialRules)
+        self.seededRules = !initialRules.isEmpty
+    }
     @State private var search = ""
     @State private var loading = false
     @State private var error: String?
@@ -50,7 +56,6 @@ struct RulesTab: View {
     }
 
     var body: some View {
-        // 列表常驻，进入编辑页后返回时保留滚动位置，不重新加载
         ZStack(alignment: .top) {
             ruleList
                 .task(id: loadKey) { await loadRules() }
@@ -110,8 +115,12 @@ struct RulesTab: View {
         let hasQuery = !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(hasQuery ? "\(filtered.count) / \(rules.count) 条规则" : "\(rules.count) 条规则")
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 3) {
+                    Text(hasQuery ? "\(filtered.count) / \(rules.count)" : "\(rules.count)")
+                        .font(Theme.numeral(11.5, weight: .medium))
+                    Text("条规则").font(.system(size: 11.5))
+                }
+                .foregroundStyle(Theme.inkSecondary)
                     .help(!state.isRunning
                           ? "按当前配置文件中的规则顺序显示"
                           : "按内核匹配顺序显示；点击 RuleSet 规则可在编辑页下方查看规则集包含的条目")
@@ -127,8 +136,6 @@ struct RulesTab: View {
                 } label: {
                     Label("添加", systemImage: "plus")
                 }
-                // borderless 按钮样式下菜单标签会被 AppKit 按系统字号重绘；plain 样式才沿用
-                // 这里的 toolbarFont 字号，与旁边的工具栏按钮一样大
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
@@ -142,15 +149,14 @@ struct RulesTab: View {
             }
             .font(Theme.toolbarFont)
             .buttonStyle(.borderless)
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
             if rules.count > 10 || !search.isEmpty {
-                TextField("搜索规则内容、类型或策略", text: $search)
-                    .panelField(alignment: .leading)
+                PanelSearchField(placeholder: "搜索规则内容、类型或策略", text: $search, accessibilityLabel: "搜索规则")
                     .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
-                    .accessibilityLabel("搜索规则")
+                    .padding(.bottom, 9)
             }
-            Divider()
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             if state.coreState == .starting && rules.isEmpty {
                 LoadingHint(text: "内核启动中…")
             } else if state.selectedProfile == nil {
@@ -160,10 +166,10 @@ struct RulesTab: View {
                 LoadingHint(text: "读取规则中…")
             } else if let error {
                 VStack(spacing: 10) {
-                    Text("读取规则失败").font(.callout.weight(.semibold))
-                    Text(error).font(.caption).foregroundStyle(.secondary)
+                    Text("读取规则失败").font(.callout.weight(.semibold)).foregroundStyle(Theme.inkPrimary)
+                    Text(error).font(.caption).foregroundStyle(Theme.inkSecondary)
                         .multilineTextAlignment(.center).lineLimit(4).textSelection(.enabled)
-                    Button("重试") { Task { await loadRules() } }
+                    Button("重试") { Task { await loadRules() } }.buttonStyle(.settingsAction)
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -178,11 +184,10 @@ struct RulesTab: View {
                     VStack(alignment: .leading, spacing: Theme.Space.s) {
                         if state.isRunning && state.currentMode != .rule {
                             Text("当前为\(state.currentMode.title)模式；切换到规则模式后，以下规则才参与匹配。")
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(Theme.inkSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 4)
+                                .padding(.horizontal, 2)
                         }
-                        // 规则按顺序匹配：放在同一个分组里紧凑排列，并显示原始匹配序号
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(filtered.enumerated()), id: \.element.id) { offset, item in
                                 let index = item.index
@@ -231,6 +236,7 @@ struct RulesTab: View {
     }
 
     private func loadRules() async {
+        if seededRules { return }
         let id = UUID()
         requestID = id
         guard state.selectedProfile != nil else {
@@ -245,7 +251,6 @@ struct RulesTab: View {
             loading = false
             return
         }
-        // 刷新时保留旧列表，避免闪回加载状态
         error = nil
         loading = true
         defer { if requestID == id { loading = false } }
@@ -264,7 +269,7 @@ struct RulesTab: View {
     }
 }
 
-/// 规则行：序号 + 匹配内容在上，类型与目标策略在下；类型放在第二行，长短不一也不会错开匹配内容
+/// 规则行：等宽序号列 + 匹配内容在上；波长竖标类型与语义目标策略在下
 private struct RuleRow: View {
     var rule: RuleItem
     var ordinal: Int
@@ -274,31 +279,30 @@ private struct RuleRow: View {
     private var typeText: String { ConfigOverlay.yamlRuleType(rule.type) }
 
     private var payloadText: String {
-        // 内核把 GeoIP 国家代码转成小写，按惯例显示为大写
         if !rule.payload.isEmpty { return typeText == "GEOIP" ? rule.payload.uppercased() : rule.payload }
         return typeText == "MATCH" ? "Default" : "—"
     }
 
-    /// 序号列按总条数的位数定宽，保证各行内容对齐
-    private var ordinalWidth: CGFloat { CGFloat(max(digits, 2)) * 7 + 2 }
+    private var ordinalWidth: CGFloat { CGFloat(max(digits, 2)) * 7 + 4 }
 
     var body: some View {
+        let typeTint = Theme.ruleTypeTint(typeText)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text("\(ordinal)")
-                .font(Theme.numeral(10, weight: .medium))
-                .foregroundStyle(.tertiary)
+                .font(Theme.numeral(10, weight: .regular))
+                .foregroundStyle(Theme.inkTertiary)
                 .frame(width: ordinalWidth, alignment: .trailing)
             VStack(alignment: .leading, spacing: 3) {
                 Text(payloadText)
                     .font(.callout)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.inkPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(rule.payload)
                 HStack(spacing: 8) {
                     Text(typeText)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Theme.ruleTypeTint(typeText))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(typeTint)
                         .fixedSize()
                     Spacer(minLength: 8)
                     Text(rule.proxy)
@@ -317,7 +321,12 @@ private struct RuleRow: View {
         .contentShape(Rectangle())
         .hoverHighlight(cornerRadius: 0)
         .overlay(alignment: .bottom) {
-            if divider { Divider().padding(.leading, ordinalWidth + 14) }
+            if divider {
+                Rectangle()
+                    .fill(Theme.panelBorder)
+                    .frame(height: 0.5)
+                    .padding(.leading, ordinalWidth + 14)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("第 \(ordinal) 条，\(typeText) \(payloadText)，\(rule.proxy)")

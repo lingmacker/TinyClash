@@ -37,20 +37,20 @@ final class ThemeTests: XCTestCase {
         )
     }
 
-    func testBrandOrangePulseRampIsUnifiedAcrossAppearances() throws {
-        // AppIcon 脉冲点渐变两端不随外观变化
+    func testSpectralSodiumAccentRampIsUnifiedAcrossAppearances() throws {
+        // 589 nm 钠金脉冲渐变两端不随外观变化
         for name in [NSAppearance.Name.aqua, .darkAqua] {
             let top = try resolve(Theme.accentHighlight, in: name)
-            XCTAssertEqual(top.redComponent, 255 / 255, accuracy: 0.0001)
-            XCTAssertEqual(top.greenComponent, 150 / 255, accuracy: 0.0001)
-            XCTAssertEqual(top.blueComponent, 97 / 255, accuracy: 0.0001)
+            XCTAssertEqual(top.redComponent, 240 / 255, accuracy: 0.0001)
+            XCTAssertEqual(top.greenComponent, 211 / 255, accuracy: 0.0001)
+            XCTAssertEqual(top.blueComponent, 121 / 255, accuracy: 0.0001)
 
             let bottom = try resolve(Theme.brandPulseBottom, in: name)
-            XCTAssertEqual(bottom.redComponent, 242 / 255, accuracy: 0.0001)
-            XCTAssertEqual(bottom.greenComponent, 114 / 255, accuracy: 0.0001)
-            XCTAssertEqual(bottom.blueComponent, 52 / 255, accuracy: 0.0001)
+            XCTAssertEqual(bottom.redComponent, 201 / 255, accuracy: 0.0001)
+            XCTAssertEqual(bottom.greenComponent, 157 / 255, accuracy: 0.0001)
+            XCTAssertEqual(bottom.blueComponent, 44 / 255, accuracy: 0.0001)
 
-            // 设置页控件与全应用强调色统一
+            // 设置页控件与全应用 589 nm 主校准色统一
             let accent = try resolve(Theme.accent, in: name)
             let settingsTint = try resolve(Theme.settingsControlTint, in: name)
             XCTAssertEqual(accent.redComponent, settingsTint.redComponent, accuracy: 0.0001)
@@ -65,96 +65,101 @@ final class ThemeTests: XCTestCase {
         }
 
         let darkAccent = try resolve(Theme.accent, in: .darkAqua)
-        XCTAssertEqual(darkAccent.redComponent, 245 / 255, accuracy: 0.0001)
-        XCTAssertEqual(darkAccent.greenComponent, 123 / 255, accuracy: 0.0001)
-        XCTAssertEqual(darkAccent.blueComponent, 63 / 255, accuracy: 0.0001)
+        XCTAssertEqual(darkAccent.redComponent, 226 / 255, accuracy: 0.0001)
+        XCTAssertEqual(darkAccent.greenComponent, 188 / 255, accuracy: 0.0001)
+        XCTAssertEqual(darkAccent.blueComponent, 82 / 255, accuracy: 0.0001)
 
         let lightAccent = try resolve(Theme.accent, in: .aqua)
-        XCTAssertEqual(lightAccent.redComponent, 235 / 255, accuracy: 0.0001)
-        XCTAssertEqual(lightAccent.greenComponent, 103 / 255, accuracy: 0.0001)
-        XCTAssertEqual(lightAccent.blueComponent, 40 / 255, accuracy: 0.0001)
+        XCTAssertEqual(lightAccent.redComponent, 176 / 255, accuracy: 0.0001)
+        XCTAssertEqual(lightAccent.greenComponent, 133 / 255, accuracy: 0.0001)
+        XCTAssertEqual(lightAccent.blueComponent, 24 / 255, accuracy: 0.0001)
     }
 
     func testStatusAndSelectedControlsMaintainReadableContrastInBothAppearances() throws {
-        let pairs: [(Color, Color)] = [
-            (Theme.accentForeground, Theme.canvas),
-            (Theme.accentForeground, Theme.panel),
-            (Theme.accentForeground, Theme.controlFill),
-            (Theme.accentForeground, Theme.selectedSurface),
-            (Theme.settingsActionForeground, Theme.panel),
-            (Theme.statusActive, Theme.statusActiveFill),
-            (Theme.download, Theme.panel),
-            (Theme.upload, Theme.panel),
-            (Theme.active, Theme.panel),
-            (Theme.warning, Theme.panel),
-            (Theme.warningText, Theme.panel),
-            (Theme.failure, Theme.panel),
-            (Theme.chartLabel, Theme.panel),
-            (Theme.toolbarHoverForeground, Theme.canvas),
-            (Theme.ruleTypeTint("DOMAIN"), Theme.panel),
-            (Theme.ruleTypeTint("IP-CIDR"), Theme.panel),
-            (Theme.ruleTypeTint("RULE-SET"), Theme.panel),
-            (Theme.ruleTypeTint("MATCH"), Theme.panel),
+        let pairs: [(Color, Color, String)] = [
+            (Theme.inkPrimary, Theme.canvas, "inkPrimary/canvas"),
+            (Theme.inkPrimary, Theme.shell, "inkPrimary/shell"),
+            (Theme.inkPrimary, Theme.panel, "inkPrimary/panel"),
+            (Theme.inkSecondary, Theme.canvas, "inkSecondary/canvas"),
+            (Theme.inkSecondary, Theme.shell, "inkSecondary/shell"),
+            (Theme.inkSecondary, Theme.panel, "inkSecondary/panel"),
+            (Theme.accentForeground, Theme.canvas, "accentFg/canvas"),
+            (Theme.accentForeground, Theme.shell, "accentFg/shell"),
+            (Theme.accentForeground, Theme.panel, "accentFg/panel"),
+            (Theme.accentForeground, Theme.controlFill, "accentFg/controlFill"),
+            (Theme.accentForeground, Theme.selectedSurface, "accentFg/selectedSurface"),
+            (Theme.settingsActionForeground, Theme.panel, "settingsActionFg/panel"),
+            (Theme.statusActive, Theme.statusActiveFill, "statusActive/statusActiveFill"),
+            (Theme.active, Theme.controlFillSecondary, "active/controlFillSecondary"),
+            (Theme.download, Theme.panel, "download/panel"),
+            (Theme.upload, Theme.panel, "upload/panel"),
+            (Theme.active, Theme.panel, "active/panel"),
+            (Theme.warning, Theme.panel, "warning/panel"),
+            (Theme.warningText, Theme.panel, "warningText/panel"),
+            (Theme.failure, Theme.panel, "failure/panel"),
+            (Theme.chartLabel, Theme.panel, "chartLabel/panel"),
+            (Theme.toolbarHoverForeground, Theme.canvas, "toolbarHover/canvas"),
+            (Theme.ruleTypeTint("DOMAIN"), Theme.panel, "DOMAIN/panel"),
+            (Theme.ruleTypeTint("IP-CIDR"), Theme.panel, "IP-CIDR/panel"),
+            (Theme.ruleTypeTint("RULE-SET"), Theme.panel, "RULE-SET/panel"),
+            (Theme.ruleTypeTint("MATCH"), Theme.panel, "MATCH/panel"),
         ]
-        let tagTints: [Color] = [
-            Theme.accentForeground,
-            Theme.active,
-            Theme.warning,
-            Theme.download,
-            Theme.upload,
-            Theme.ruleTypeTint("IP-CIDR"),
-            Theme.ruleTypeTint("RULE-SET"),
-            Theme.ruleTypeTint("MATCH"),
+        let tagTints: [(Color, String)] = [
+            (Theme.accentForeground, "accentForeground"),
+            (Theme.active, "active"),
+            (Theme.warning, "warning"),
+            (Theme.download, "download"),
+            (Theme.upload, "upload"),
+            (Theme.ruleTypeTint("IP-CIDR"), "IP-CIDR"),
+            (Theme.ruleTypeTint("RULE-SET"), "RULE-SET"),
+            (Theme.ruleTypeTint("MATCH"), "MATCH"),
         ]
 
         for name in [NSAppearance.Name.aqua, .darkAqua] {
-            for (foreground, background) in pairs {
+            for (foreground, background, label) in pairs {
                 let fg = try resolve(foreground, in: name)
                 let bg = try resolve(background, in: name)
-                XCTAssertGreaterThanOrEqual(contrast(fg, bg), 4.5, "Contrast < 4.5 in \(name.rawValue)")
+                XCTAssertGreaterThanOrEqual(contrast(fg, bg), 4.5, "Contrast < 4.5 for \(label) in \(name.rawValue)")
                 XCTAssertEqual(bg.alphaComponent, 1)
             }
             let panel = try resolve(Theme.panel, in: name)
             let tagAlpha: CGFloat = name == .darkAqua ? 0.12 : 0.10
-            for tint in tagTints {
+            for (tint, label) in tagTints {
                 let fg = try resolve(tint, in: name)
                 let tagBg = blend(fg, over: panel, alpha: tagAlpha)
-                XCTAssertGreaterThanOrEqual(contrast(fg, tagBg), 4.5, "Tag contrast < 4.5 in \(name.rawValue)")
+                XCTAssertGreaterThanOrEqual(contrast(fg, tagBg), 4.5, "Tag contrast < 4.5 for \(label) in \(name.rawValue)")
             }
         }
     }
 
-    func testCanvasAndPanelsAreOpaqueInBothAppearances() throws {
+    func testContinuumSurfacesAreOpaqueInBothAppearances() throws {
         for name in [NSAppearance.Name.aqua, .darkAqua] {
-            for color in [Theme.canvas, Theme.panel, Theme.controlFill, Theme.selectedSurface, Theme.statusActiveFill] {
+            for color in [Theme.canvas, Theme.shell, Theme.panel, Theme.controlFill, Theme.controlFillSecondary, Theme.selectedSurface, Theme.statusActiveFill] {
                 XCTAssertEqual(try resolve(color, in: name).alphaComponent, 1)
             }
         }
     }
 
-    func testControlFillUsesSoftWarmTonesInBothAppearances() throws {
+    func testControlFillsCarrySubtleSpectralWarmthAndEmeraldTints() throws {
         for name in [NSAppearance.Name.aqua, .darkAqua] {
-            let fill = try resolve(Theme.controlFill, in: name)
-            XCTAssertGreaterThan(fill.redComponent, fill.greenComponent)
-            XCTAssertGreaterThan(fill.greenComponent, fill.blueComponent)
-            if name == .aqua {
-                XCTAssertGreaterThan(fill.blueComponent, 0.85)
-                XCTAssertLessThan(fill.redComponent - fill.blueComponent, 0.15)
-            } else {
-                XCTAssertLessThan(fill.redComponent, 0.25)
-            }
+            let sodiumFill = try resolve(Theme.controlFill, in: name)
+            XCTAssertGreaterThan(sodiumFill.redComponent, sodiumFill.blueComponent)
+            XCTAssertGreaterThan(sodiumFill.greenComponent, sodiumFill.blueComponent)
+
+            let emeraldFill = try resolve(Theme.controlFillSecondary, in: name)
+            XCTAssertGreaterThan(emeraldFill.greenComponent, emeraldFill.redComponent)
         }
     }
 
-    func testOutboundNodeAndNetworkTintsFollowSemanticRoles() {
+    func testOutboundNodeAndNetworkTintsFollowSpectralRoles() {
         XCTAssertEqual(Theme.outboundNodeTint("DIRECT"), Theme.active)
         XCTAssertEqual(Theme.outboundNodeTint("REJECT"), Theme.failure)
         XCTAssertEqual(Theme.outboundNodeTint("REJECT-DROP"), Theme.failure)
         XCTAssertEqual(Theme.outboundNodeTint("香港 ISP 5"), Theme.accentForeground)
-        XCTAssertEqual(Theme.outboundNodeTint("未知策略"), .secondary)
+        XCTAssertEqual(Theme.outboundNodeTint("未知策略"), Theme.inkSecondary)
 
         XCTAssertEqual(Theme.networkTint("tcp"), Theme.download)
         XCTAssertEqual(Theme.networkTint("UDP"), Theme.upload)
-        XCTAssertEqual(Theme.networkTint("icmp"), .secondary)
+        XCTAssertEqual(Theme.networkTint("icmp"), Theme.inkSecondary)
     }
 }

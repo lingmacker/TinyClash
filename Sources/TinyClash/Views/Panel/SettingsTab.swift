@@ -4,7 +4,6 @@ import SwiftUI
 struct SettingsTab: View {
     @Environment(AppState.self) private var state
     @State private var editingBypass = false
-    /// 正在进行的数据操作，进度显示在对应按钮的位置
     @State private var runningAction: String?
     @FocusState private var dnsFieldFocused: Bool
     @State private var appliedTunDNSServer = ""
@@ -82,7 +81,7 @@ struct SettingsTab: View {
                     }
                     PanelRow(title: "版本更新", divider: false) {
                         Text(state.appVersionText)
-                            .font(Theme.numeral(12, weight: .regular)).foregroundStyle(.secondary)
+                            .font(Theme.numeral(11.5, weight: .regular)).foregroundStyle(Theme.inkSecondary)
                         if let update = state.availableUpdate {
                             Button("下载 v\(update.version)") { NSWorkspace.shared.open(update.htmlURL) }
                                 .buttonStyle(.settingsAction)
@@ -97,7 +96,10 @@ struct SettingsTab: View {
                 PanelSection(title: "TUN") {
                     PanelRow(title: "内核授权") {
                         if state.isPrivileged {
-                            Text("已授权").font(.callout).foregroundStyle(Theme.active)
+                            HStack(spacing: 5) {
+                                RoundedRectangle(cornerRadius: 1, style: .continuous).fill(Theme.active).frame(width: 4.5, height: 4.5)
+                                Text("已授权").font(.callout.weight(.medium)).foregroundStyle(Theme.active)
+                            }
                             Button("撤销") { Task { await state.revokePrivilege() } }.buttonStyle(.settingsAction)
                         } else {
                             Button("授权…") {
@@ -107,13 +109,41 @@ struct SettingsTab: View {
                         }
                     }
                     PanelRow(title: "协议栈") {
-                        Picker("协议栈", selection: $state.tunStack) {
-                            Text("跟随配置").tag("")
-                            Text("Mixed").tag("mixed")
-                            Text("gVisor").tag("gvisor")
-                            Text("System").tag("system")
+                        Menu {
+                            ForEach([("", "跟随配置"), ("mixed", "Mixed"), ("gvisor", "gVisor"), ("system", "System")], id: \.0) { tag, title in
+                                Button {
+                                    state.tunStack = tag
+                                } label: {
+                                    if state.tunStack == tag {
+                                        Label(title, systemImage: "checkmark")
+                                    } else {
+                                        Text(title)
+                                    }
+                                }
+                            }
+                        } label: {
+                            let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+                            HStack(spacing: 6) {
+                                Text(tunStackTitle(state.tunStack))
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(Theme.settingsActionForeground)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundStyle(Theme.settingsActionForeground.opacity(0.85))
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3.5)
+                            .frame(width: 120)
+                            .background(Theme.controlFill, in: shape)
+                            .overlay(shape.strokeBorder(Theme.accent.opacity(0.42), lineWidth: 0.75))
+                            .contentShape(shape)
                         }
-                        .panelPicker(width: 120)
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .accessibilityLabel("协议栈，当前 \(tunStackTitle(state.tunStack))")
                     }
                     PanelRow(title: "接管系统 DNS", divider: state.tunSetDNS) {
                         Toggle("接管系统 DNS", isOn: $state.tunSetDNS).labelsHidden().toggleStyle(.settingsSwitch)
@@ -124,7 +154,6 @@ struct SettingsTab: View {
                                 .panelField()
                                 .frame(width: 120)
                                 .focused($dnsFieldFocused)
-                                // 输入完成（回车或失焦）后再应用，避免每个字符都改一次系统 DNS
                                 .onSubmit { applyDNSIfNeeded() }
                         }
                     }
@@ -139,8 +168,9 @@ struct SettingsTab: View {
                     NavRow(title: "绕过代理的地址", icon: "arrow.uturn.right", value: "\(state.bypassList.count) 项") { editingBypass = true }
                     PanelRow(title: "混合端口", icon: "number") {
                         TextField("7890", text: $portText)
+                            .font(Theme.numeral(12, weight: .regular))
                             .panelField()
-                            .frame(width: 70)
+                            .frame(width: 72)
                             .focused($portFieldFocused)
                             .onSubmit { applyPortIfNeeded() }
                     }
@@ -149,7 +179,8 @@ struct SettingsTab: View {
                     }
                     PanelRow(title: "测速超时（毫秒）", icon: "timer", divider: false) {
                         TextField("5000", value: $state.delayTimeout, format: .number.grouping(.never))
-                            .panelField().frame(width: 70)
+                            .font(Theme.numeral(12, weight: .regular))
+                            .panelField().frame(width: 72)
                     }
                 }
                 .onAppear { syncPortText() }
@@ -160,7 +191,7 @@ struct SettingsTab: View {
                 PanelSection(title: "内核与数据") {
                     PanelRow(title: "mihomo", icon: "cpu") {
                         Text(state.coreVersion.isEmpty ? "未安装" : state.coreVersion)
-                            .font(Theme.numeral(12, weight: .regular)).foregroundStyle(.secondary)
+                            .font(Theme.numeral(11.5, weight: .regular)).foregroundStyle(Theme.inkSecondary)
                         Menu {
                             Button("重启内核") { Task { await state.restartCore() } }
                             Button("选择内核文件…") { Task { await state.installCoreFromFile() } }
@@ -173,7 +204,7 @@ struct SettingsTab: View {
                             Button("mihomo 配置文档") { NSWorkspace.shared.open(URL(string: "https://wiki.metacubex.one/config/")!) }
                         } label: { Image(systemName: "ellipsis.circle") }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                            .tint(.secondary).foregroundStyle(.secondary).fixedSize()
+                            .tint(Theme.inkSecondary).foregroundStyle(Theme.inkSecondary).fixedSize()
                             .help("内核操作").accessibilityLabel("内核操作")
                     }
                     PanelRow(title: "远程规则集与代理集合", icon: "shippingbox") {
@@ -199,7 +230,15 @@ struct SettingsTab: View {
 }
 
 extension SettingsTab {
-    /// 数据操作按钮：执行中在原位置显示进度圈，按钮宽度不变；完成后由面板底部提示反馈结果
+    private func tunStackTitle(_ value: String) -> String {
+        switch value {
+        case "mixed": return "Mixed"
+        case "gvisor": return "gVisor"
+        case "system": return "System"
+        default: return "跟随配置"
+        }
+    }
+
     private func dataAction(_ title: String, id: String, disabled: Bool,
                             perform: @escaping () async -> Void) -> some View {
         let running = runningAction == id
@@ -220,32 +259,32 @@ extension SettingsTab {
     }
 }
 
-/// 颜色模式切换：与首页模式切换及标签栏统一的凸起选中块
+/// 颜色模式切换：与首页模式轨统一的精密钠金框选块
 private struct AppearancePicker: View {
     @Binding var selection: AppearanceMode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
 
     var body: some View {
+        let outerShape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        let innerShape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         HStack(spacing: 2) {
             ForEach(AppearanceMode.allCases) { mode in
                 let selected = mode == selection
-                let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip - 1, style: .continuous)
                 Button { selection = mode } label: {
                     Image(systemName: mode.icon)
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(selected ? AnyShapeStyle(Theme.accentForeground) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(selected ? Theme.accentForeground : Theme.inkSecondary)
                         .frame(width: 28, height: 20)
                         .background {
                             if selected {
-                                shape.fill(Theme.selectedSurface)
-                                    .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
-                                    .shadow(color: .black.opacity(0.08), radius: 1, y: 0.5)
+                                innerShape.fill(Theme.selectedSurface)
+                                    .overlay(innerShape.strokeBorder(Theme.accent.opacity(0.45), lineWidth: 0.75))
                                     .matchedGeometryEffect(id: "selection", in: namespace)
                             }
                         }
-                        .contentShape(shape)
-                        .hoverHighlight(cornerRadius: Theme.Radius.chip - 1, enabled: !selected)
+                        .contentShape(innerShape)
+                        .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: !selected)
                 }
                 .buttonStyle(PressableStyle())
                 .help(mode.title)
@@ -254,12 +293,9 @@ private struct AppearancePicker: View {
             }
         }
         .padding(2)
-        .background(Theme.inset, in: RoundedRectangle(cornerRadius: Theme.Radius.chip + 1, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.chip + 1, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
-        )
-        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.82), value: selection)
+        .background(Theme.inset, in: outerShape)
+        .overlay(outerShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86), value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("颜色模式")
     }
@@ -287,14 +323,16 @@ private struct BypassPage: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(draft == state.bypassText)
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 TextEditor(text: $draft)
                     .font(.system(.callout, design: .monospaced))
+                    .foregroundStyle(Theme.inkPrimary)
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .card()
                 HStack {
-                    Text("每行一个，支持通配符与 CIDR").font(.caption).foregroundStyle(.secondary)
+                    Text("每行一个，支持通配符与 CIDR").font(.caption).foregroundStyle(Theme.inkSecondary)
                     Spacer()
                     Button("恢复默认") { draft = SystemProxy.defaultBypass.joined(separator: "\n") }
                         .buttonStyle(.settingsAction)

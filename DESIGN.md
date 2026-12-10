@@ -1,267 +1,328 @@
 ---
 name: TinyClash
-description: Stash-inspired, restrained native macOS menu-bar controls for mihomo.
+description: Spectral Emission Continuum — calibrated matte continuum surfaces and 405–656 nm spectral lines for native macOS mihomo controls.
 colors:
-  canvas-light: "rgb(96.1% 96.1% 95.7%)"
-  canvas-dark: "rgb(8.6% 9.0% 10.2%)"
-  panel-light: "rgb(100% 100% 100%)"
-  panel-dark: "rgb(12.9% 13.3% 14.9%)"
-  inset-light: "rgb(0% 0% 0% / 4.5%)"
-  inset-dark: "rgb(100% 100% 100% / 7.5%)"
-  chart-label-light: "rgb(38.8% 40.8% 44.7%)"
-  chart-label-dark: "rgb(62.0% 63.9% 67.8%)"
+  sodium-accent-dark: "#e2bc52"
+  sodium-accent-light: "#b08518"
+  sodium-foreground-dark: "#e8c663"
+  sodium-foreground-light: "#7d5b08"
+  sodium-hover-dark: "#f3d882"
+  sodium-hover-light: "#5e4304"
+  sodium-highlight: "#f0d379"
+  sodium-pulse-bottom: "#c99d2c"
+  cyan-486-dark: "#62b4d1"
+  cyan-486-light: "#1a6482"
+  violet-405-dark: "#a792dc"
+  violet-405-light: "#5d4696"
+  indigo-436-dark: "#7c96e8"
+  indigo-436-light: "#3851a3"
+  emerald-546-dark: "#5cc486"
+  emerald-546-light: "#1b7247"
+  emerald-status-dark: "#7fd6a0"
+  emerald-status-light: "#145b37"
+  emerald-status-fill-dark: "#182c21"
+  emerald-status-fill-light: "#dfefe6"
+  emerald-tick-light: "#22945b"
+  ochre-615-dark: "#df9a4c"
+  ochre-615-light: "#94520a"
+  ochre-tick-light: "#c97814"
+  red-656-dark: "#e6736e"
+  red-656-light: "#a8302c"
+  red-tick-light: "#c93b36"
+  canvas-dark: "#121312"
+  canvas-light: "#eceae3"
+  shell-dark: "#171917"
+  shell-light: "#e3e0d7"
+  panel-dark: "#1a1c1a"
+  panel-light: "#f7f6f1"
+  selected-surface-dark: "#252723"
+  selected-surface-light: "#fdfcf9"
+  control-fill-dark: "#242119"
+  control-fill-light: "#f6f0df"
+  inset-dark: "rgb(224 220 210 / 6.5%)"
+  inset-light: "rgb(28 29 27 / 5.5%)"
+  panel-border-dark: "rgb(224 220 210 / 11%)"
+  panel-border-light: "rgb(28 29 27 / 11%)"
+  strong-border-dark: "rgb(224 220 210 / 20%)"
+  strong-border-light: "rgb(28 29 27 / 18%)"
+  chart-grid-dark: "rgb(224 220 210 / 9%)"
+  chart-grid-light: "rgb(28 29 27 / 9%)"
+  switch-off-track-dark: "rgb(224 220 210 / 16%)"
+  switch-off-track-light: "rgb(28 29 27 / 16%)"
+  ink-primary-dark: "#eae6dc"
+  ink-primary-light: "#1b1c1a"
+  ink-secondary-dark: "#9a978e"
+  ink-secondary-light: "#595852"
+  ink-tertiary-dark: "#6c6962"
+  ink-tertiary-light: "#84827a"
+  chart-label-dark: "#949188"
+  switch-knob-on-dark: "#141514"
+  switch-knob-on-light: "#fcfaf5"
+  switch-knob-off-dark: "#c4c0b5"
 typography:
   title:
     fontFamily: "macOS system (.default)"
+    fontSize: "13.5pt"
+    fontWeight: 600
+  card-title:
+    fontFamily: "macOS system (.default)"
+    fontSize: "13pt"
     fontWeight: 600
   body:
     fontFamily: "macOS system (.default)"
     fontWeight: 400
-  label:
+  toolbar:
     fontFamily: "macOS system (.default)"
-    fontWeight: 500
-  speed:
-    fontFamily: "macOS system (.rounded)"
-    fontSize: "20pt"
-    fontWeight: 600
-  metric:
-    fontFamily: "macOS system (.rounded)"
     fontSize: "12pt"
     fontWeight: 500
-  latency:
-    fontFamily: "macOS system (.rounded)"
+  section-label:
+    fontFamily: "macOS system (.default)"
     fontSize: "11pt"
+    fontWeight: 600
+  label:
+    fontFamily: "macOS system (.default)"
+    fontSize: "10.5pt"
     fontWeight: 500
+  speed:
+    fontFamily: "macOS system (.monospaced)"
+    fontSize: "18pt"
+    fontWeight: 600
+    fontFeature: "tnum"
+  metric:
+    fontFamily: "macOS system (.monospaced)"
+    fontSize: "11.5pt"
+    fontWeight: 500
+    fontFeature: "tnum"
+  latency:
+    fontFamily: "macOS system (.monospaced)"
+    fontSize: "10.5pt"
+    fontWeight: 500
+    fontFeature: "tnum"
 rounded:
-  panel: "14pt"
-  tile: "10pt"
-  chip: "6pt"
-  section: "12pt"
+  chip: "3pt"
+  tile: "4pt"
+  section: "5pt"
+  panel: "6pt"
 spacing:
   xs: "4pt"
   s: "8pt"
   m: "12pt"
   l: "16pt"
-  xl: "24pt"
 components:
   toggle-tile:
     rounded: "{rounded.tile}"
-    padding: "10pt 12pt"
-  action-tile:
+    padding: "9pt 10pt"
+  header-action:
+    rounded: "{rounded.chip}"
+    width: "24pt"
+    height: "24pt"
+  tab-item:
+    typography: "{typography.label}"
+    padding: "6pt 0pt 8pt 0pt"
+  mode-rail:
     rounded: "{rounded.tile}"
-    padding: "9pt 0pt"
-  tab:
-    rounded: "{rounded.tile}"
-    padding: "6pt 0pt"
+    padding: "2.5pt"
   panel:
     rounded: "{rounded.panel}"
     padding: "{spacing.l}"
   compact-panel:
     rounded: "{rounded.panel}"
-    padding: "{spacing.m}"
+    padding: "9pt 11pt"
   panel-section:
     rounded: "{rounded.section}"
+  settings-switch:
+    width: "32pt"
+    height: "18pt"
+  settings-action:
+    typography: "{typography.toolbar}"
+    rounded: "{rounded.chip}"
+    padding: "3.5pt 9pt"
+  panel-field:
+    rounded: "{rounded.chip}"
+    padding: "3.5pt 7pt"
+    width: "160pt"
+  search-field:
+    rounded: "{rounded.tile}"
+    padding: "5.5pt 8pt"
   tag:
     rounded: "{rounded.chip}"
     padding: "2pt 6pt"
-  route-segment:
+  status-badge:
     rounded: "{rounded.chip}"
-    padding: "4pt 8pt"
-  route-segment-compact:
-    rounded: "{rounded.chip}"
-    padding: "3pt 6pt"
+    height: "17pt"
+    padding: "0pt 6.5pt"
+  route-corridor:
+    rounded: "{rounded.tile}"
+    padding: "6.5pt 10pt"
   node-cell:
     rounded: "{rounded.tile}"
-    padding: "8pt 10pt"
+    padding: "8pt 8pt"
   rule-row:
     padding: "7pt 12pt 7pt 6pt"
+  health-strip:
+    rounded: "{rounded.chip}"
+    height: "16pt"
+    padding: "0pt 6pt"
 ---
 
 # Design System: TinyClash
 
 ## Overview
 
-**Creative North Star: "Stash-inspired native macOS restraint"**
+**Creative North Star: "Spectral Emission Continuum"**
 
-TinyClash uses the confirmed Stash for Mac reference through native macOS controls, a softly tinted canvas, raised rounded panels, and the icon's OrangePulse accent that identifies selection and enabled proxy controls. This is an operational interface: readable state and familiar behavior take precedence over decoration. Its shipping surface is a native SwiftUI menu-bar panel, not a web application or a reduced desktop window.
+TinyClash treats the macOS menu-bar popover as a calibrated optical instrument for daily mihomo operation. Roughly 92% of the fixed 360 × 560 pt panel rests in an opaque, stepped neutral continuum—matte charcoal in dark appearance and warm mineral bone in light appearance—bordered by half-point mineral hairlines and tight 3–6 pt continuous corners. Color survives only as seven calibrated spectral wavelengths (405 nm–656 nm) rendered through needle-thin emission slits, directional curves, spectrogram ticks, and legible status readouts. It explicitly refuses generic iOS/Stash rounded card stacks, saturated primary-blue or orange fill blocks, translucent glass backdrops, and decorative resting shadows.
 
-The system follows macOS light and dark appearance. Standard system text and SF Symbols carry the interface; rounded, monospaced digits distinguish live network values. Simplified Chinese labels stay compact, with secondary text used for profile names, node details, and supporting information.
+Both macOS Light and Dark appearances are engineered as equal first-class instruments rather than inverted afterthoughts, with every text-on-surface and tag-on-tint pairing verified to at least 4.5:1 WCAG AA contrast in `ThemeTests`. Native SF Pro carries compact Simplified Chinese labels while system monospaced tabular numerals lock every live speed, byte total, port, latency, timestamp, and rule ordinal during one-second telemetry updates.
 
-This document records the implementation in `Sources/TinyClash/Views/Theme.swift`, `Components.swift`, `Panel/MenuPanel.swift`, `Panel/HomeTab.swift`, and `Panel/ProxiesTab.swift`. Values are source-extracted, not a claim of rendered validation. `PRODUCT.md` and the existing menu-panel surface brief supply the confirmed direction, not additional tokens. The frontmatter uses native points and records literal source colors as CSS sRGB percentages without rounding. Native semantic colors and semantic font sizes remain system-resolved; no fixed substitutes are prescribed. The sidecar's HTML/CSS specimens are representative rendered equivalents only, not shipping source.
+This document is extracted directly from the built SwiftUI implementation in `Sources/TinyClash/Views/Theme.swift`, `Components.swift`, `MenuBarSpeedImage.swift`, and `Views/Panel/*.swift`. The YAML frontmatter is normative for token values, using exact 8-bit sRGB hex for opaque colors, CSS sRGB alpha notation for translucent continuum layers, and native macOS points (`pt`) for geometry. The `.impeccable/design.json` sidecar carries non-frontmatter metadata and self-contained browser HTML/CSS specimens labeled strictly as representative native equivalents, never shipping SwiftUI code.
 
 **Key Characteristics:**
-- Adaptive cool-neutral canvas and raised panels.
-- OrangePulse brand orange for selection and enabled controls; semantic color for network state.
-- Native system typography, SF Symbols, and rounded tabular numerals.
-- Compact spacing, continuous rounded corners, and restrained interaction feedback.
+- Stepped 100% opaque matte charcoal (dark) and warm mineral-bone (light) continuum surfaces with zero glass or resting shadows.
+- Seven calibrated spectral wavelengths (589 nm Sodium Gold primary, plus 546 nm, 486 nm, 405 nm, 436 nm, 615 nm, 656 nm) verified to ≥ 4.5:1 text contrast in both appearances.
+- Precision optical-instrument geometry: 3–6 pt continuous corners, 0.5 pt mineral hairlines, 1.5 pt `EmissionBar` slits, and square-chamfered indicator marks.
+- Native SF Pro Simplified Chinese interface copy paired with system `.monospaced` `.monospacedDigit()` telemetry numerals.
+- Damped, Reduced-Motion-aware interactions: gliding doubled 589 nm tab calibration rule, spectral emission wash on active toggles, peak calibration reticle on the live traffic chart, and vertical wavelength-tick spectrograms on proxy group cards.
 
 ## Colors
 
-The neutral palette separates canvas, panel, and inset fill; OrangePulse orange identifies actions and selection, while adaptive system colors retain their network-state and traffic-series roles.
+An opaque, temperature-matched neutral continuum anchors 92% of every screen so seven calibrated spectral emission lines read immediately as live state, active selection, directional telemetry, and rule taxonomy.
 
 ### Primary
-
-- **OrangePulse brand ramp** (derived from `03 OrangePulse.svg`: `#FF9661` → `#F27234`, hue ~20°): unified across the entire panel so settings controls, tabs, mode selection, toolbar primaries, and profile/node selections speak one brand voice. `Theme.accent` adapts to `#F57B3F` in dark appearance and clean, fresh `#EB6728` in light appearance for graphical controls (switches, borders, checkmarks, usage bars, native pickers); `Theme.accentHighlight` (`#FF9661`) and `Theme.brandPulseBottom` (`#F27234`) reproduce the AppIcon pulse dot in `TinyClashBadge`. Small text and icon+label actions (active tab, selected mode segment, list-toolbar primaries, subpage 返回/保存/添加, settings inline actions, selected node names, outbound proxy nodes) use `Theme.accentForeground`: luminous `#FF8E53` in dark appearance and warm terracotta-orange `#BA440F` in light appearance, clearing ≥4.5:1 contrast across canvas, panel, selected surfaces, warm control fills, and tags (12% dark / 10% light). Toolbar hover lifts to `#FFA778` in dark and deepens to `#9B3609` in light. The active tab, selected mode segment, appearance picker thumb, and terminal route segment all share `Theme.selectedSurface`: crisp white in light appearance (over warm studio stone `#F5F5F4` canvas) and machined graphite `#2F3137` in dark appearance. Enabled toggle tiles adapt their visual weight to the appearance so they stay clear without overwhelming a bright canvas: in dark appearance they use a solid deep-orange gradient (`Theme.activeTileGradient`, `#D45218` → `#BC4210`, white text ≥4.7:1 at midpoint / ≥5.3:1 on subtitle), a subtle 0.5 pt top specular highlight stroke, white content, and a 20% white icon circle; in light appearance they use soft warm ivory-apricot `Theme.controlFill` (`#FFF5EF`) with a 1 pt 28% `Theme.accent` border, a solid OrangePulse icon badge (`Theme.activeBadgeGradient`, `#F06E2D` → `#DC5518`) with a white glyph, primary title, `Theme.accentForeground` (`#BA440F`) status text, and a subtle neutral lift. Selected node cards and settings inline action buttons share opaque `Theme.controlFill` (`#FFF5EF` light / `#2D231E` dark), paired with a fine accent border and `Theme.accentForeground` text.
+- **589 nm Sodium Gold Graphic Accent** (`sodium-accent-dark` `#e2bc52` / `sodium-accent-light` `#b08518`): Primary active graphical wavelengths—the gliding doubled bottom tab rule, System Proxy doubled `EmissionBar` and active gradient wash, active settings switch track (`Theme.settingsControlTint`), subscription usage bar (≤ 75%), mode/appearance/node/profile active borders, and the live traffic chart peak calibration reticle.
+- **589 nm Sodium Gold Foreground** (`sodium-foreground-dark` `#e8c663` / `sodium-foreground-light` `#7d5b08`): High-contrast text and small icon companion for active tab icons, selected mode and appearance segments, prominent toolbar and subpage header actions (`返回`, `保存`, `添加`, `添加策略组`), selected node and profile names, outbound proxy nodes, and inline settings actions (`Theme.settingsActionForeground`).
+- **589 nm Toolbar Hover** (`sodium-hover-dark` `#f3d882` / `sodium-hover-light` `#5e4304`): Hover emphasis for `ToolbarActionStyle` buttons and menus.
+- **589 nm Brand Pulse Gradient** (`sodium-highlight` `#f0d379` → `sodium-pulse-bottom` `#c99d2c`): Fixed appearance-invariant gradient illuminating the pulse dot inside `TinyClashBadge` when traffic takeover is active.
 
 ### Secondary
-
-- **Download blue** (`Theme.download`, `#4DA3FF` dark / `#1A68C4` light): download labels, download chart series, TCP tags, domain rule types, and 自动 group tags.
-- **Upload seafoam teal** (`Theme.upload`, `#32D2C4` dark / `#0B7574` light): upload labels, upload chart series (deliberately separated in hue from download blue for line readability), UDP tags, 故障转移 groups, and 远程 rule-set tags.
+- **486 nm Steel Cyan** (`cyan-486-dark` `#62b4d1` / `cyan-486-light` `#1a6482`): Download speed labels, download chart stroke and area gradient, `TCP` network tags, `DOMAIN*` and `GEOSITE` rule types, `URLTest` (`自动`) strategy group tags, and remote HTTP rule/proxy provider source tags.
+- **405 nm Spectral Violet** (`violet-405-dark` `#a792dc` / `violet-405-light` `#5d4696`): Upload speed labels, upload chart stroke, `UDP` network tags, `RULE-SET` rule types, `Fallback` (`故障转移`) strategy group tags, and inline rule/proxy provider source tags.
+- **436 nm Spectral Indigo** (`indigo-436-dark` `#7c96e8` / `indigo-436-light` `#3851a3`): `IP*`, `SRC-IP*`, and `GEOIP` rule types, `LoadBalance` (`负载均衡`) strategy group tags, and local file rule/proxy provider source tags.
 
 ### Tertiary
-
-- **Active emerald** (`Theme.active`, `#45D483` dark / `#197B40` light): traffic takeover status, DIRECT, and successful latency readings below 500 ms; harmonized with `StatusBadge` (`#9BE8B8` on `#183B27` dark; `#196B3A` on `#E6F5EC` light).
-- **Warning amber** (`Theme.warning` / `Theme.warningText`, `#F5B43B` dark / `#9F5C00` light): shifted to golden amber so warnings, starting/restarting states, expiry notices, and 500–999 ms latency never collide with OrangePulse brand orange. Always paired with an icon or explicit label.
-- **Failure crimson** (`Theme.failure`, `#FF6467` dark / `#C92A35` light): core failure, timeout, error notices, REJECT, and latency of 1000 ms or more.
-- **Latency dots & health strip** (`Theme.latencyDot`): in light appearance, 6×6 pt graphical dots use fresher jewel tones (`#27AE60` green, `#E8980C` amber, `#E03E47` red) so small dots stay vivid rather than muddy while accompanying numerals retain ≥4.5:1 WCAG AA text contrast.
-- **Tag-only hues**: indigo (`#8E90FF` / `#524CC2`), purple (`#C484FA` / `#7E46B8`), and rose pink (`#F8729D` / `#B83265`) for IP / RULE-SET / MATCH rule types, 负载均衡 groups, and 本地 / 内联 rule sets. Every semantic and tag color clears ≥4.5:1 contrast on both `Theme.panel` and its tinted tag fill in both appearances.
+- **546 nm Spectral Emerald** (`emerald-546-dark` `#5cc486` / `emerald-546-light` `#1b7247`): Active traffic takeover, TUN single `EmissionBar` and active wash, direct-mode route corridor bar and `"所有流量直连"` segment, `DIRECT` policies and outbound nodes, active request log status, privileged TUN authorization status, toast emission bars, and successful latency readings below 500 ms. `StatusBadge` live state uses dedicated harmonized text (`emerald-status-dark` `#7fd6a0` / `emerald-status-light` `#145b37`) on an opaque tinted plate (`emerald-status-fill-dark` `#182c21` / `emerald-status-fill-light` `#dfefe6`). Light-mode 2.2 pt spectrogram ticks and 4.5 pt latency squares step up to `emerald-tick-light` (`#22945b`).
+- **615 nm Amber-Ochre** (`ochre-615-dark` `#df9a4c` / `ochre-615-light` `#94520a`): Starting/restarting `StatusBadge`, stop-core header action hover tint, locally modified subscription warning tag (paired with pencil icon), subscription expiry within 7 days (paired with alert icon), usage bars above 75%, pending request status, and 500–999 ms latency readings. Light-mode micro-marks use `ochre-tick-light` (`#c97814`).
+- **656 nm Deep Red** (`red-656-dark` `#e6736e` / `red-656-light` `#a8302c`): Core stopped or failed states, `ErrorBanner` emission bar and fill, quit header action hover tint, destructive confirmation action, `REJECT` / `REJECT-DROP` policies, fallback `MATCH` rule type, usage bars above 90%, timeout (`0 ms` / `"超时"`), and latency of 1000 ms or higher. Light-mode micro-marks use `red-tick-light` (`#c93b36`).
 
 ### Neutral
-
-- **Cool canvas** (`Theme.canvas`, `canvas-light` / `canvas-dark`): opaque whole-panel background, resolved by AppKit appearance. It covers the native menu-bar material and ignores safe areas; desktop colors never show through. No custom visual-effect background remains in the preview window.
-- **Raised surface** (`Theme.panel`, `panel-light` / `panel-dark`): opaque cards, action tiles, and grouped settings surfaces.
-- **Inset fill** (`inset-light` / `inset-dark`): inactive controls, nonterminal route segments, and selectable unselected-row hover.
-- **Native text hierarchy** (`.primary`, `.secondary`, `.tertiary`, `.quaternary`): content, supporting labels, chevrons/placeholders, and unselected node circles. Preserve native semantic styles for those roles.
-- **Chart labels** (`chart-label-light` / `chart-label-dark`): explicit opaque adaptive gray at 10 pt, avoiding compounded secondary-style attenuation in Swift Charts.
+- **Canvas** (`canvas-dark` `#121312` / `canvas-light` `#eceae3`): 100% opaque base surface covering the entire menu-bar popover (`ignoresSafeArea()`), blocking desktop wallpaper bleed-through.
+- **Shell Band** (`shell-dark` `#171917` / `shell-light` `#e3e0d7`): Stepped header + 5-tab navigation surface anchoring global status and navigation above the main scrolling body.
+- **Work Plate / Panel** (`panel-dark` `#1a1c1a` / `panel-light` `#f7f6f1`): Opaque cards, toggle plates at rest, grouped settings containers, node cells, and header action buttons.
+- **Selected Surface** (`selected-surface-dark` `#252723` / `selected-surface-light` `#fdfcf9`): Lifted calibrated plate for the sliding mode thumb, appearance picker thumb, light-mode active tab wash, and active terminal route segment.
+- **Sodium Control Fill** (`control-fill-dark` `#242119` / `control-fill-light` `#f6f0df`): Opaque 589 nm warm-washed plate used on selected `NodeCell`, selected `ProfileCard`, `SettingsActionStyle` inline buttons, and the `协议栈` dropdown trigger.
+- **Recessed Wells, Hairlines & Tracks**: Translucent warm-bone-over-charcoal (dark) and charcoal-over-bone (light) steps—`inset` (`6.5%` / `5.5%`) for mode rail wells, search/input fields, spectrogram tracks, and inactive badges; `panel-border` (`11%` / `11%`) for 0.5 pt surface outlines and row dividers; `strong-border` (`20%` / `18%`) for the shell bottom rule and overlay borders; `chart-grid` (`9%` / `9%`) for dashed Y-axis rules; `switch-off-track` (`16%` / `16%`) for inactive toggle switch tracks.
+- **Continuum Inks & Switch Knobs**: Temperature-matched inks—`ink-primary` (`#eae6dc` / `#1b1c1a`), `ink-secondary` (`#9a978e` / `#595852`), `ink-tertiary` (`#6c6962` / `#84827a`), and `chart-label` (`#949188` dark / `#595852` light). Mechanical switch knobs use `switch-knob-on` (`#141514` dark / `#fcfaf5` light) and `switch-knob-off` (`#c4c0b5` dark / `#fcfaf5` light) so dark-mode knobs invert to crisp charcoal over bright 589 nm gold.
 
 ### Named Rules
+**The Continuum Ratio Rule.** Keep roughly 92% of every screen in the opaque matte charcoal or mineral-bone continuum; reserve spectral wavelengths strictly for live state, active selection, directional telemetry, and semantic classification, never decorative fills.
 
-**The Semantic Latency Rule.** Preserve the implemented thresholds: nil is untested, zero is timeout, positive values below 500 ms are green, 500–999 ms are orange, and 1000 ms or more are red. Pair color with a readable value, “超时”, or an explicit placeholder; the decorative health strip is not the sole reading.
+**The Spectral Pairing Rule.** Every wavelength carries a calibrated dark-mode and light-mode value clearing ≥ 4.5:1 contrast on its paired surfaces and tag fills (`ThemeTests`); brighter `*-tick-light` variants are reserved strictly for ≤ 4.5 pt marks and never used for readable text.
+
+**The Semantic Latency Rule.** Preserve exact thresholds: `nil` is untested (`—`, tertiary), `0` is timeout (`超时`, 656 nm red), `< 500 ms` is 546 nm emerald, `500–999 ms` is 615 nm amber-ochre, and `≥ 1000 ms` is 656 nm deep red; never rely on spectrogram ticks alone without numeric or textual status.
 
 ## Typography
 
-**Body and title font:** macOS system default design, through SwiftUI semantic styles. On macOS this is the system San Francisco interface family; the source does not bundle or select a custom font.
+**Title & UI Font:** macOS system default (`.default`, San Francisco / PingFang SC for Simplified Chinese).
+**Body Font:** macOS system default (`.default`), via SwiftUI semantic `.callout`, `.caption`, and `.caption2` styles alongside explicit compact point sizes where instrument alignment requires fixed heights.
+**Numeric / Mono Font:** macOS system monospaced (`.monospaced`) with `.monospacedDigit()` (`tnum`), exposed via `Theme.numeral(_:weight:)` for every live readout, plus `.system(.callout/.caption, design: .monospaced)` for YAML/bypass code blocks.
 
-**Numeric font:** macOS system rounded design with `.monospacedDigit()`, via `Theme.numeral`. This is tabular numerals, not a switch to a monospaced text family.
+**Character:** Compact native Simplified Chinese prose stays crisp and familiar in SF Pro while fixed-width monospaced telemetry figures give live speeds, latencies, ordinals, and proxy ports the calm horizontal stability of benchtop instrumentation.
 
 ### Hierarchy
-
-- **Title:** `.headline` for app and subpage titles; `.callout.weight(.semibold)` for toggle labels, group names, and selected node names.
-- **Body:** `.callout` for rows, node names, and route content; unselected node names remain regular weight.
-- **Supporting text:** `.caption` for profile names, secondary group content, and status; `.caption2` for tags, tab labels, node details, action labels, and metric labels. Medium and semibold weights are applied only where shown by the component.
-- **Speed:** the Home traffic card uses rounded semibold numerals (`speed`). The component's generic default is 26 pt, but Home explicitly passes 20 pt; the generic default is not a panel-wide display size.
-- **Metric:** rounded medium numerals (`metric`) for connection, memory, total, and port values.
-- **Latency:** rounded medium numerals (`latency`) by default and in compact routes; noncompact routes request 12 pt. Non-Home header speeds also use 11 pt rounded medium numerals.
-
-Semantic text styles retain platform-controlled sizes and line metrics. The source establishes neither a fixed type-scale ratio nor custom line heights or tracking.
+- **Title** (`title`, semibold, `13.5 pt`): Header `"TinyClash"` wordmark and `ConfirmationOverlay` dialog title; Home empty state uses semantic `.headline`.
+- **Card Title** (`card-title`, semibold, `13 pt`): `GroupCard` and `ProfileCard` primary titles; `ToggleTile` titles use `12.5 pt` semibold; `RequestLogCard`, `RuleProviderCard`, and `AllNodesPage` headers use `.callout.weight(.semibold)`.
+- **Body** (`body`, regular, SwiftUI `.callout`): `PanelRow` labels, `RuleRow` match payloads, `EmptyHint`, and `ConfirmationOverlay` body text; `NodeCell` unselected names and `PanelSearchField` text use `12 pt` regular.
+- **Toolbar** (`toolbar`, medium, `12 pt`): `Theme.toolbarFont` unifying tab toolbars, `SubpageHeader` actions and semibold centered titles, `SettingsActionStyle` buttons, and the `协议栈` dropdown.
+- **Section Label** (`section-label`, semibold, `11 pt`): `PanelSection` group titles, rule preview header, and `RuleSetContentsSection` header; `ModePicker` segments use `11.5 pt` (`semibold` selected / `medium` unselected).
+- **Label & Tag** (`label`, medium, `10.5 pt`): Tab bar titles (`semibold` when active), `SpeedReadout` labels, `TopProcessesPanel` header (`semibold`), and `ToggleTile` status subtitles (`regular` when off); `Tag`, `StatusBadge`, and `RuleRow` type labels use `10 pt` medium; `TopProcessesPanel` process names use `11 pt` medium; `NodeCell` protocol subtitles and `TrafficPanel` fact captions use `9.5 pt`.
+- **Speed** (`speed`, semibold monospaced `tnum`, `18 pt`): Home `TrafficPanel` live download/upload readouts (`SpeedReadout` defaults to `19 pt`; `HomeTab` explicitly passes `18 pt` with `.minimumScaleFactor(0.85)` and `.contentTransition(.numericText())`).
+- **Metric** (`metric`, medium monospaced `tnum`, `11.5 pt`): Home 4-column traffic facts (connections, memory, total bytes, port) and toolbar counts (`策略组`, `配置`, `规则`, `规则集`); app and mihomo versions use `11.5 pt` regular; settings port/timeout inputs use `12 pt` regular.
+- **Latency & Compact Numerals** (`latency`, medium monospaced `tnum`, `10.5 pt`): Default `LatencyLabel` (with unit `"ms"` stepped down 1 pt, floor `9 pt`; noncompact `RouteRibbon` requests `11.5 pt`). Regular `10 pt` monospaced carries the header `127.0.0.1:port` address, `RuleRow` ordinals, `TopProcessesPanel` speeds (`medium` when `> 0`), `RequestLogCard` timestamps, and `SubscriptionUsageBar` figures; `HealthStrip` counts and `TrafficChart` Y-axis ticks use `9.5 pt` regular.
 
 ### Named Rules
-
-**The Stable Numerals Rule.** Use `Theme.numeral` for live speed, traffic, and latency readouts so rounded forms and monospaced digits remain consistent; keep surrounding labels in the default system design.
+**The Calibrated Numerals Rule.** Route all live speeds, traffic totals, connection counts, latencies, ports, timestamps, and rule ordinals through `Theme.numeral` (`.monospaced` + `.monospacedDigit()`) so columns never jitter on 1-second ticks; keep surrounding Chinese copy in `.default` SF Pro.
 
 ## Layout
 
-- The menu panel has a fixed native frame (360 × 560 pt). There are no responsive breakpoints in the inspected implementation. Content scrolls inside this frame rather than resizing into a window layout.
-- Header, navigation, and scrolling content use a 14 pt horizontal inset. Home and proxy-list content have 14 pt outer padding. Header padding is 12 pt above and 10 pt below; the tab bar has 10 pt below it.
-- The named spacing scale comes from `Theme.Space`. Most Home vertical grouping uses `m`; paired toggles and action tiles use `s`; proxy cards are stacked at `s`; node rows are stacked at `xs`.
-- `PanelBackground` defaults to `l` internal padding. Traffic and proxy group cards explicitly use `m`. `PanelSection` groups zero-spacing settings rows; each `PanelRow` has 12 pt horizontal padding and a minimum height of 36 pt.
-- Home's toggle pair shares available width equally. Traffic facts use four equal-width columns. The upload speed block has an explicit 130 pt width. Below the traffic card sits a fixed-height top-4 active processes card (`进程网速`) with aligned download/upload speed columns so chart height stays stable. The shared header places a compact `127.0.0.1:port` copy button directly under the `TinyClash` title for one-click terminal proxy command copy.
-- Long profile/group labels use a single line. Node and selected-route names use truncation; route segments truncate in the middle, and the terminal segment receives layout priority.
-- Header speeds appear only off Home while the core is running. Home has its own larger speed readouts. Do not duplicate the header-speed treatment onto Home based solely on the earlier surface brief.
+- **Fixed Instrument Frame:** The entire app lives in a fixed `360 × 560 pt` menu-bar popover (`PanelMetrics.width` / `PanelMetrics.height`) with no responsive breakpoints or main-window layout.
+- **Stepped Shell & Structural Division:** The top `Theme.shell` band stacks the header (`14 pt` horizontal, `11 pt` top, `9 pt` bottom), a `0.5 pt` `Theme.panelBorder` rule, and the flush 5-column tab bar (`首页`, `策略`, `配置`, `规则`, `设置`), separated from tab content by a full-width `0.5 pt` `Theme.strongBorder` hairline.
+- **Horizontal Rhythm & Spacing Scale:** Outer content inset is `14 pt` horizontally across the header, toolbars, subpage headers, and scroll views (`11 pt` vertical on Home, `14 pt` all around on scrollable tabs). Named spacing follows `Theme.Space`: `xs` (`4 pt`), `s` (`8 pt`), `m` (`12 pt`), and `l` (`16 pt`).
+- **Home Vertical Budget:** `HomeTab` uses `ViewThatFits(in: .vertical)` (`9 pt` vertical stack spacing) so the default panel fills `360 × 560 pt` cleanly without a scrollbar, falling back to `ScrollView` only when an `ErrorBanner` overflows the frame. Paired `ToggleTile`s split width equally (`s` gap), followed by the 3-segment `ModePicker`, clickable `routeCorridorPlate`, flexible `TrafficPanel` (upload readout fixed at `132 pt` wide; `TrafficChart` `minHeight: 40`, `idealHeight: 54`, `maxHeight: .infinity`; 4 equal-width metric columns), and fixed-height 4-row `TopProcessesPanel` (`rowHeight: 21 pt`, `rowSpacing: 2 pt`, `listHeight: 90 pt`, two `68 pt` right-aligned speed columns) so chart height never jumps as active process counts fluctuate.
+- **Aligned Subpages & Forms:** `SubpageHeader` uses `CenteredBarLayout` to reserve symmetric leading/trailing space so long middle-truncated titles stay centered. Right-aligned form text fields and native `panelPicker()` menus share `PanelMetrics.fieldWidth` (`160 pt`), while compact numeric inputs use `70–90 pt` and the custom `协议栈` dropdown / DNS input use `120 pt`. `PanelRow` enforces `12 pt` horizontal padding and `35 pt` minimum height.
+- **Truncation Priority:** Single-line names, hosts, rules, and subpage titles truncate in the middle; nested group route chains on `GroupCard` truncate at the head to preserve the final outbound node; `RouteRibbon` assigns `layoutPriority(1)` to the terminal node segment.
 
 ## Elevation & Depth
 
-Depth uses opaque tonal layering and a half-point `Theme.panelBorder` outline. `PanelBackground`, action tiles, rule cards, and grouped settings surfaces share this restrained border treatment rather than glass or decorative shadows. This does not ban native dividers, native field borders, or row separators, all of which exist in the inspected code.
+TinyClash is flat at rest. Depth comes from stepped 100% opaque luminance planes (`canvas` → `shell` / `panel` → `selectedSurface` / `inset`) sealed by `0.5 pt` mineral hairlines (`Theme.panelBorder`) and `0.5 pt` structural dividers (`Theme.strongBorder`). No translucent glass materials, backdrop blurs, or resting card shadows are used anywhere in the panel. Shadows appear strictly on modal and transient floating overlays (`ConfirmationOverlay` and `ToastView`) to separate them from the disabled or dimmed canvas below.
 
 ### Shadow Vocabulary
-
-- **Panel and compact surface:** no added shadow; a 0.5 pt outline uses white at 9% opacity in dark appearance and black at 7% in light appearance.
-
-The sidecar preserves these native expressions. Its browser specimens use representative CSS shadows, not an assertion that SwiftUI blur radius and CSS blur are identical.
+- **Modal Confirmation Overlay** (`ConfirmationOverlay`, `.shadow(color: Color(nsColor: .shadowColor).opacity(0.22), radius: 16, y: 6)`): Paired with a `78%` `Theme.canvas` scrim and `0.75 pt` `Theme.strongBorder` outline on the `294 pt` modal card.
+- **Transient Bottom Toast** (`ToastView`, `.shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 10, y: 3)`): Paired with a `0.75 pt` `Theme.strongBorder` outline so brief bottom-edge confirmations lift cleanly above scrolling content.
 
 ### Named Rules
-
-**The Raised Panel Rule.** Reuse opaque tonal surfaces and the shared half-point outline for cards; do not reintroduce translucent materials or stack decorative shadows on top. Retain native dividers and field borders where the component already uses them.
+**The Stepped Continuum Rule.** Convey resting hierarchy exclusively through opaque surface luminance steps and `0.5 pt` mineral hairlines; never add shadows or glass effects to cards, tiles, tabs, or sections, and reserve shadows strictly for floating confirmations and toasts.
 
 ## Shapes
 
-- **Panel:** large continuous rounded corners (`rounded.panel`) for traffic and group cards.
-- **Tile:** tighter continuous rounded corners (`rounded.tile`) for proxy toggles, action tiles, tabs, node rows, rule cards, and inline error notices.
-- **Section:** grouped settings containers derive their radius from tile plus 2 pt (`rounded.section`).
-- **Chip:** every text-on-fill element — route chips, tags, status badges, and footer controls — uses the same small continuous rounded corners (`rounded.chip`), never a capsule or a one-off radius. Tags use 12% tinted fill; status badges use a 7 pt dot and 8 pt horizontal / 3 pt vertical padding. Latency dots and health-strip marks are 6 × 6 pt; health strips have 3 pt gaps, show at most 28 marks, and append a text overflow count.
+- **Precision Continuous Corner Scale (`Theme.Radius`):** Every rounded element uses continuous (`style: .continuous`) corners from four tight instrument steps—`chip` (`3 pt`) for tags, status badges, header action buttons, inline settings buttons, mode/appearance thumbs, route segments, inputs, and spectrogram wells; `tile` (`4 pt`) for toggle plates, mode/appearance rails, search fields, route corridor, node cells, request/provider cards, error banners, toasts, and badge container; `section` (`5 pt`) for `PanelSection` and the grouped runtime rules container; `panel` (`6 pt`) for `TrafficPanel`, `TopProcessesPanel`, `GroupCard`, `ProfileCard`, and `ConfirmationOverlay`. Capsules are never used for tags or badges.
+- **Calibrated Stroke Weights:** `0.5 pt` for resting surfaces, recessed wells, tags, and row hairlines; `0.75 pt` for active mode/appearance thumbs, `SettingsActionStyle` / `协议栈` triggers, modal confirmation action buttons, and overlay frames; `0.85 pt` for active `ToggleTile` plates, selected `NodeCell` cards, and selected `ProfileCard` frames.
+- **Instrument Marks:** `EmissionBar` is a `1.5 pt`-wide (`0.75 pt` radius) vertical slit—single bar or 589 nm sodium doublet (`1.5 pt` gap, secondary bar at `82%` active / `20%` inactive); inactive bars retract vertically to `max(6, height * 0.48)` in `Theme.inkTertiary.opacity(0.32)`. Status and latency indicators are `4.5 × 4.5 pt` square-chamfered (`1 pt` radius) marks rather than soft circles. `SettingsSwitchStyle` pairs a `32 × 18 pt` (`4.5 pt` radius) track with a `12 × 12 pt` (`2.5 pt` radius) mechanical sliding block. `TinyClashBadge` places the rotated `19 × 19 pt` `TinyClashMark` inside a `30 × 30 pt` obsidian (`#121312` active / `Theme.inset` idle) tile.
 
 ## Components
 
-### Toggle tiles and action tiles
+Every component combines damped tactile feedback (`PressableStyle`: `0.985` scale, `0.84` opacity, `0.11 s` ease-out; Reduce Motion removes scaling and animation while keeping opacity feedback) with subtle `HoverHighlight` (`Theme.inkPrimary` at `4.5%` opacity, `0.12 s` ease-out, suppressed when disabled or under Reduce Motion).
 
-`ToggleTile` is a large labeled action, not a native switch. Its enabled state uses the soft adaptive apricot control fill and contrasting warm content; off uses inset fill and primary/secondary text. A 32 pt icon circle holds a symbol or small progress indicator. While working it rejects repeated actions; externally unavailable tiles have 50% opacity. Its accessibility label and on/off value are explicit.
-
-Home action tiles use raised panel fill, a symbol over a caption-sized label, and the compact shadow. Disabled action tiles use 45% opacity. Both tile families use `PressableStyle`: 0.98 pressed scale and 85% pressed opacity, with ease-out over 0.12 s. With Reduce Motion, that style suppresses animation and scaling but retains opacity feedback.
-
-`hoverHighlight` overlays primary text color at 4.5% opacity, with ease-out over 0.12 s unless Reduce Motion is enabled. It is applied to action tiles, proxy cards, and rule cards, not universally to every control. Toggle on/off fill changes separately animate over 0.18 s, with that animation disabled when Reduce Motion is enabled.
-
-### Native controls and fields
-
-Home uses a native segmented picker for mode selection. Group search uses `TextField` with `.roundedBorder`, shown only when a group has more than ten members. Test actions use native borderless buttons, latency actions use plain buttons, and the empty-state import action uses `.borderedProminent`. Preserve those platform treatments; the inspected code provides no custom focus ring or custom text-field error style.
-
-Settings draws its own switches (`SettingsSwitchStyle`) and inline action buttons (`SettingsActionStyle`) instead of using native ones: the menu bar app is usually inactive, so native controls render with grey knobs, a dimmed tint, and grey buttons. Switches use the unified `Theme.accent` track (`#F57B3F` dark / `#E05A1F` light) with a white knob (also reused in rule/group editor toggles). Inline action buttons use `Theme.accentForeground` medium text on opaque `Theme.controlFill` with a 0.5 pt 28% `Theme.accent` hairline border. The appearance picker shares the same elevated `Theme.selectedSurface` thumb (with hairline border and subtle shadow) and `Theme.accentForeground` icon as the tab bar and mode picker. The 协议栈 popup remains native and inherits the panel tint (`Theme.accent`), matching the pickers in 策略 and 规则. `panelPicker` rebuilds the popup when the color scheme changes, because a live native popup otherwise falls back to the system accent color.
-
-The Profiles tab uses the same top toolbar as 策略 and 规则: profile count, 「节点列表」, and a prominent 「添加」 menu (添加订阅… / 导入 YAML 文件… / 新建空白配置). Each remote profile card's menu offers “更新订阅” (alongside the card's refresh button), and only local profile cards offer “更新订阅节点”, enabled when the profile is selected and the core is running: it updates only HTTP `proxy-providers`, shows an in-card progress indicator, then refreshes the node list without rewriting YAML, restarting the core, or updating rule providers. For noncurrent or stopped profiles the disabled item's own title states the reason (「需先切换到此配置」 / 「需先启动内核」) instead of an extra inert menu row; enumeration errors, absent HTTP subscriptions, and individual update failures are reported rather than silently treated as success.
-
-### Tags and status
-
-`Tag` uses caption2 medium text, tinted foreground, a 12% tinted `rounded.chip` fill, and compact padding. Tags carry meaning through tint: rule types by match target, group types by strategy, and rule set sources as 远程 teal, 本地 indigo, 内联 pink; profile kind tags stay neutral. `StatusBadge` pairs text with its semantic dot: running and proxying is green “运行中”, with an opaque pale-mint background (`#DCEEE2`) and dark-green text/dot (`#145C2F`) in light appearance, and an opaque dark-green background (`#183D26`) with soft-mint text/dot (`#A7E5BA`) in dark appearance, keeping contrast stable in both appearances; reloading or restarting shows orange “重启中”; quitting shows secondary “关闭中” while the header power action dims and disables; running without takeover is secondary “未接管流量”; stopped is red “已停止”; starting is orange; failure is red. A running core alone does not imply active traffic takeover.
+### Buttons & Toggles
+- **`ToggleTile` (System Proxy & TUN):** Paired labeled instrument plates (`rounded.tile`, `9 × 10 pt` padding) with a `26 pt` leading `EmissionBar` (doubled 589 nm gold for System Proxy; single 546 nm emerald for TUN), `12.5 pt` semibold title, `10.5 pt` `"已开启"` / `"已关闭"` status, and trailing `22 × 22 pt` symbol/spinner slot. Resting state sits on `Theme.panel` with `0.5 pt` `Theme.panelBorder`; active enabled state overlays a left-to-right optical wash (`wavelength` `18%` dark / `15%` light fading to `1.5%` at `x: 0.72`) and `0.85 pt` `wavelength` border (`44%` dark / `50%` light), animating over `0.18 s` ease-out (disabled under Reduce Motion). Rejects double-taps while async work runs.
+- **`HeaderAction`:** Three compact `24 × 24 pt` bordered icon buttons (`rounded.chip`, `5 pt` spacing) in the top-right header for Restart (589 nm hover), Stop/Start (615 nm stop / 546 nm start hover), and Quit (`⌘Q`, 656 nm hover, pulsing symbol while quitting unless Reduce Motion is on). Resting fill is `Theme.panel` with `0.5 pt` `Theme.panelBorder`; hover lifts to `14%` tint fill and `42%` border; disabled drops to `45%` opacity.
+- **`SettingsSwitchStyle`:** Custom mechanical toggle (`32 × 18 pt` track, `12 × 12 pt` square-chamfered knob, `3 pt` inset, `0.16 s` ease-out, `42%` disabled opacity) drawn explicitly so inactive menu-bar windows never wash switches to system gray.
+- **`SettingsActionStyle` & `ToolbarActionStyle`:** Inline settings actions (`rounded.chip`, `3.5 × 9 pt` padding, `12 pt` medium) use `Theme.controlFill`, `Theme.accentForeground`, and `0.75 pt` `42%` `Theme.accent` border (`0.975` pressed scale, `14%` press wash). Data actions (`更新`, `全部更新`, `清空`, `检查更新`) hide their label in place behind a mini spinner so button width never shifts. Borderless toolbar buttons (`ToolbarActionStyle`) resolve to `Theme.accentForeground` when prominent, `Theme.inkPrimary` otherwise, `Theme.toolbarHoverForeground` on hover, and `Theme.inkTertiary` when disabled.
 
 ### Navigation
+- **Stepped Shell Header & 5-Tab Bar:** Top header pairs `TinyClashBadge` (`30 × 30 pt`), `"TinyClash"` + `StatusBadge` above the one-click `127.0.0.1:port` copy control (`10 pt` monospaced + copy/checkmark icon), and the three `HeaderAction` controls. Directly beneath a `0.5 pt` divider, five equal-width flush tabs (`首页`, `策略`, `配置`, `规则`, `设置`, `⌘1`–`⌘5`) stack `12 pt` SF Symbols over `10.5 pt` labels (`6 pt` top / `8 pt` bottom padding). The active tab applies a subtle surface wash (`8%` `Theme.accent` dark / `86%` `Theme.selectedSurface` light) and anchors the signature **doubled 589 nm bottom calibration rule** (`0.5 pt` at `45%` opacity + `1 pt` gap + `1.5 pt` solid `Theme.accent`, `10 pt` horizontal inset) gliding across tabs via `matchedGeometryEffect` (`spring(response: 0.26, dampingFraction: 0.86)`, `nil` under Reduce Motion). Tab views remain mounted after first visit and crossfade (`0.18 s`, `0.12 s` under Reduce Motion).
+- **`SubpageHeader` & `NavRow`:** Subpages replace the tab body with a centered `12 pt` semibold title, prominent borderless `"返回"` (`⎋`), and trailing actions separated by a `0.5 pt` hairline. Settings drill-ins use `NavRow` with optional secondary value, `9.5 pt` tertiary chevron, and full-width `0 pt`-radius hover highlight.
 
-The five equal-width tabs (首页, 策略, 配置, 规则, 设置) pair SF Symbols with caption2 medium labels. The active tab uses `Theme.selectedSurface` (hairline border, 1 pt soft shadow) with `Theme.accentForeground` icon/label; inactive tabs use secondary text on clear fill with hover highlight. They use `PressableStyle`, expose selection to accessibility, and support Command–1 through Command–5. Subpage headers use a native borderless “返回” action with the cancel keyboard shortcut. The shared header's quit action is a secondary `power` icon button that turns failure red on hover (⌘Q, tooltip and accessibility label 「退出 TinyClash」). Home has no footer: quit lives in the shared header and the mihomo configuration-docs link lives in Settings → 内核与数据 → mihomo menu.
+### Cards & Containers
+- **`PanelBackground` & `card()`:** Shared `Theme.panel` + `0.5 pt` `Theme.panelBorder` flat containers at `rounded.panel` (`6 pt`, default `16 pt` padding; `11 pt` on `GroupCard`/`ProfileCard`; `9 × 11 pt` on Home telemetry plates) or `rounded.tile` (`4 pt`, `9 × 11 pt` padding on `RequestLogCard` and `RuleProviderCard`).
+- **`PanelSection` & `PanelRow`:** Settings, forms, and detail views group rows inside a `rounded.section` (`5 pt`) bordered plate with `0.5 pt` `Theme.panelBorder` dividers inset `12 pt` (or `37 pt` past a `16 pt` icon column).
+- **`ProfileCard`:** Selected profile switches from `Theme.panel` to `Theme.controlFill` with a `0.85 pt` `48%` `Theme.accent` border, illuminated doubled `14 pt` `EmissionBar`, and `Theme.accentForeground` title; shows remote/local and `"本地已修改"` tags, relative update age, expiry warning, and `SubscriptionUsageBar`.
+- **`RuleRow`:** Runtime rules render in one grouped `rounded.section` card (`LazyVStack(spacing: 0)`) rather than separate cards. Each row pairs a fixed-width right-aligned `10 pt` monospaced ordinal column with a middle-truncated `.callout` payload on line 1, and `10 pt` wavelength-tinted YAML rule type (left) opposite `.caption` medium semantic policy (right) on line 2, separated by `0.5 pt` inset hairlines.
 
-### Panels and proxy groups
+### Inputs & Pickers
+- **`ModePicker` & `AppearancePicker`:** Recessed `Theme.inset` rails (`rounded.tile`, `0.5 pt` `Theme.panelBorder`, `2.5 pt` / `2 pt` padding) with a sliding `Theme.selectedSurface` thumb (`rounded.chip`, `0.75 pt` `45%` `Theme.accent` border) animated via `matchedGeometryEffect` (`spring(response: 0.24, dampingFraction: 0.86)`, `nil` under Reduce Motion).
+- **`PanelSearchField`:** Recessed `Theme.inset` search bar (`rounded.tile`, `0.5 pt` `Theme.panelBorder`, `5.5 × 8 pt` padding) with `10.5 pt` magnifying glass, `12 pt` plain text field, and inline `xmark.circle.fill` clear action. Appears automatically on lists exceeding 10 entries (group detail, rules, all nodes) and always on Request Logs.
+- **`panelField()` & Pickers:** Editable inline form values use plain text fields inside a recessed `Theme.inset` `rounded.chip` box (`3.5 × 7 pt` padding, `0.5 pt` `Theme.panelBorder`) so editable inputs are visually distinct from read-only metrics. The Settings `协议栈` menu uses a `120 pt` custom button styled identically to `SettingsActionStyle` with a trailing `chevron.up.chevron.down`; rule/group/provider editors retain native macOS `panelPicker()` popups keyed by `colorScheme` to inherit the panel's `Theme.accent` tint.
 
-`PanelBackground` supplies the reusable raised card. Group cards contain a semibold group name, a type tag (手动 neutral, 自动 blue, 故障转移 teal, 负载均衡 indigo), a secondary current-route label that resolves nested group selections to the final node (`节点选择 › 自动选择 › 节点`, head-truncated) with that node's latency, a latency reading, and a decorative health strip. Clicking a group opens its in-panel detail. The Proxies toolbar keeps “添加策略组” visible even while the core is stopped or in direct mode, provided a profile is selected. Additions, in-place edits (via card context menu or detail header edit icon for non-`GLOBAL` groups, keeping the name read-only and preserving unmanaged YAML keys), and deletions (via card context menu, the detail header ⋯ menu, or edit page trash action, each confirmed first) validate and write standard multi-line YAML to that profile's file and automatically reload the configuration when the core is running; no custom-group manager or badges are shown. Rules are added, edited, and deleted directly from Rules, not Settings. While testing, test actions keep their footprint: the label hides and a small progress indicator sits in its place, so neighbouring header buttons never shift; do not style it as a completed measurement. 「测速」 on the group list tests up to four groups concurrently. The group detail header carries only two actions: 测速 and a ⋯ menu holding 按延迟排序, 编辑策略组… and 删除策略组…. Node cards show a protocol subtitle only when the group mixes protocols (built-in DIRECT/REJECT excluded); otherwise the subtitle line stays empty so cells keep one height.
+### Chips, Tags & Status
+- **`Tag`:** Passive `rounded.chip` micro-plate (`10 pt` medium, optional `8.5 pt` icon, `2 × 6 pt` padding, `12%` dark / `10%` light tinted fill, `0.5 pt` `24%` / `22%` border). Color encodes taxonomy strictly via `Theme.groupTypeTint`, `Theme.networkTint`, `Theme.ruleProviderSourceTint`, and `Theme.ruleTypeTint`; neutral profile tags default to `Theme.inkSecondary`.
+- **`StatusBadge`:** Fixed `17 pt` height, `rounded.chip`, `6.5 pt` horizontal padding, leading `4.5 × 4.5 pt` (`1 pt` radius) square mark, `10 pt` medium label. Explicitly distinguishes `"运行中"` (546 nm live emerald on opaque `statusActiveFill`), `"未接管流量"` (secondary), `"启动中"` / `"重启中"` (615 nm ochre), `"关闭中"` (secondary), and `"已停止"` / `"内核异常"` (656 nm red).
+- **`LatencyLabel`:** Leading `4.5 × 4.5 pt` (`1 pt` radius) mark (`Theme.latencyDot`) + monospaced integer + stepped `"ms"` unit (or `"超时"` when `0`, tertiary placeholder when `nil`).
 
-### Route ribbon
-
-`RouteRibbon` shows the resolved group/node chain and the final node's latency when available. The noncompact variant also shows mode; the compact variant omits that redundant chip because the segmented picker already shows the selected mode. Secondary segments use inset fill; the last segment uses primary semibold text at the variant's size (callout, or caption when compact) on `Theme.selectedSurface` and retains layout priority 1. Small tertiary chevrons separate segments. Direct mode explicitly says all traffic is direct; empty chains use loading or empty-state copy instead of inventing a route.
-
-### Node cards
-
-Group members render as a two-column `LazyVGrid` of `node-cell` cards (`s` gaps), roughly doubling the nodes visible per screen. Each card is a real `Button` (keyboard reachable): the middle-truncated name sits on top, an optional protocol subtitle below, and the latency reading in the bottom-right corner is a separate test button that becomes a mini progress indicator during testing. Unselected cards use the raised panel fill and hairline border; the selected card uses `Theme.controlFill`, a 1 pt 45% accent border, semibold `Theme.accentForeground` name and a small checkmark. Hover feedback only applies to enabled (selectable) cards. Nonselectable automatic groups keep informational cards and explain why manual selection is unavailable. The context menu offers 测试延迟 and 复制节点名.
-
-### Menu bar speed
-
-`MenuBarSpeedImage` follows TinyNet's two-line template-image approach rather than a variable-width SwiftUI text label. Upload (`↑`) is above download (`↓`), using 8 pt bold system monospaced text, right-aligned within a fixed 66 × 22 pt speed column. The existing 18 pt active/idle status mark is centered vertically to its left with a 4 pt gap, producing one 88 × 22 pt template image. AppKit supplies display-scale rasterization and system menu-bar tinting. The input remains mihomo bytes/s, displayed from KB/s upward using binary conversion, two decimals and a minimum six-character numeric field; units extend through EB/s to keep extreme values within the fixed column. An image is reused while formatted text and proxy status remain unchanged. Disabling menu-bar speed or stopping the core restores the original status icon without a speed column; the Home chart formatter is unchanged.
-
-### Traffic readouts and chart
-
-The Home card pairs blue download and teal upload labels with numeric readouts. Speed text uses `.numericText()` transitions. Its native Swift Charts plot is at least 72 pt high and grows to absorb the panel's remaining height, so Home never leaves empty space below the quick actions (when the core is not running and the chart is absent, the quick actions sit at the bottom instead); the content still scrolls when an error banner pushes it past the panel, with monotone interpolation and 1.4 pt line strokes. Only download has an area fill, fading from 30% to 2% opacity. The horizontal axis and legend are hidden; the trailing vertical axis requests two speed labels with dashed half-point grid lines. History-count changes explicitly disable chart animation. These are observations of the existing chart, not additional chart tokens or new visualization design.
-
-### Runtime rules
-
-The Rules tab mirrors Proxies' card-list structure: its toolbar shows the rule count (with a tooltip noting matching order and unexpanded RuleSet references), a 「规则集」 action, and a prominent 「添加」 menu (添加规则… / 添加规则集…) matching Profiles' toolbar (with no custom-item management menu, and no duplicate add or manual refresh action inside the 规则集 subpage). Rule types display in their YAML spelling (`DOMAIN-SUFFIX`, `IP-CIDR`, `GEOIP` with upper-case country codes), not the core's runtime names, so the list matches the editor and the file. Rules render as compact rows inside one grouped container (`rounded.section`, hairline border, inset dividers) rather than separate cards, because rule lists run to hundreds of entries and order is what matters: each `rule-row` shows its 1-based matching-order ordinal in a fixed-width tertiary numeral column, the middle-truncated match content on the first line, and below it the rule type as tinted caption2 text on the left (domain/GEOSITE blue, IP/GEOIP indigo, RULE-SET purple, MATCH pink, others neutral; the payload-less MATCH rule shows “Default”) with the semantic destination policy (`DIRECT` green, `REJECT` red, other policies primary text) on the right, so varying type widths never stagger the match content; clicking a row opens an in-panel editor prefilled from the profile YAML (preserving order, inline comments, and extra options, with a header trash action), and a context menu offers edit, copy payload/policy, and direct deletion after `mihomo -t` validation. `LazyVStack` keeps longer configurations scrollable. Collection references remain references, not invented expanded lists. The page has explicit loading, stopped, empty, error/retry, and non-rule-mode states; rule creation and editing stay in-panel. Adding, saving, or deleting validates and persists directly to YAML and automatically reloads the configuration when the core is running. Forms explain the destination file, note the automatic reload, and warn that subscription updates replace local edits. The Add Rule form has a remembered 「位置」 picker: 最前面 (default) or MATCH 之前 (before the MATCH/FINAL fallback, keeping comments directly above it attached; appended when there is no fallback).
-
-### Rule-provider and group editors
-
-New rule providers default to `classical` matching with `yaml` format; YAML without an explicit behavior also defaults to `classical`, while explicitly configured behaviors are preserved.
-
-### Inline fields
-
-Editable values inside `PanelRow`s use the shared `panelField()` style: plain text field, trailing alignment, 6 × 3 pt padding on an inset `rounded.chip` fill, so editable values never look like read-only values. Fields that apply on Return (TUN DNS) say so in the section footer.
-
-### Inline errors
-
-Destructive confirmations (deleting profiles, rules, groups and rule sets, overwriting a locally modified subscription) never use system alerts: in a menu-bar panel an alert takes key focus, the panel closes, and the action is lost. `ConfirmationOverlay` draws inside the panel instead: a 72% canvas scrim that cancels on tap, a 290 pt raised card (panel fill, `rounded.panel`, hairline border, soft neutral shadow) with headline title, secondary message, and two large bordered buttons; 取消 takes ⎋, the destructive action uses semibold failure-red text and has no Return shortcut. Underlying content is disabled while it is shown, and switching tabs dismisses it. The panel-level error banner uses failure red at 10% opacity, tile corners, a red warning symbol, caption text, and native close/copy actions. Message text expands from two to twelve lines on click and supports text selection. Home core-state notices similarly distinguish starting, stopped, and failed states, with recovery actions where implemented.
-
-Quiet successes use a panel-bottom toast: raised panel fill, tile corners, hairline border, soft neutral shadow, a green checkmark and caption text, shown for about two seconds, never taking focus or hit-testing, announced to VoiceOver, and faded (not moved) under Reduce Motion. It confirms copies (proxy command, error text, links, rules, node names), DNS cache flushes, and Geo/provider updates. Settings data actions show their progress in place of their own button, keeping its width, instead of a section-level spinner.
-
-### Home route
-
-The compact route ribbon on Home is a button: with a trailing chevron and tile hover highlight, it switches to 策略 and opens the primary group's detail (via `AppState.openGroupRequest`), so changing nodes is two clicks from Home.
+### Signature Optical Instrument Components
+- **`EmissionBar`:** Atomic vertical spectral slit (`1.5 pt` width, single or doubled with `1.5 pt` gap) embedded along internal baselines in `ToggleTile`, `SpeedReadout`, `RouteRibbon`, `ProfileCard`, selected `NodeCell`, `ErrorBanner`, `ToastView`, and `ConfirmationOverlay`.
+- **Clickable Route Corridor (`RouteRibbon`):** Compact `rounded.tile` `Theme.panel` button on Home (`6.5 × 10 pt` padding) displaying a leading `11 pt` `EmissionBar` (546 nm in Direct mode, 589 nm otherwise), middle-truncated group segments, emphasized `Theme.selectedSurface` terminal node (`layoutPriority(1)`), trailing `LatencyLabel` (or `"未生效"` when stopped), and chevron; clicking jumps straight to the primary group in `策略`.
+- **`TrafficChart`:** Swift Charts plot inside `TrafficPanel` pairing a `1.5 pt` 486 nm cyan download stroke + vertical `18% → 1%` area wash, `1.3 pt` 405 nm violet upload stroke, and a **589 nm peak calibration marker** (`0.75 pt` dashed `[2, 2]` vertical `RuleMark` at `65%` opacity + `6 pt` `Theme.panel`-filled circle with `1.5 pt` `Theme.accent` ring at peak download). X-axis and legend are hidden; trailing Y-axis draws 2 dashed `[2, 3]` `0.5 pt` `Theme.chartGridLine` gridlines with `9.5 pt` monospaced `Theme.chartLabel` readouts; point-count changes suppress chart animation.
+- **`TopProcessesPanel`:** Fixed 4-row Home plate (`listHeight: 90 pt`) showing per-row `2 × 10 pt` rank ticks (rank 0 = 589 nm gold, rank 1 = 486 nm cyan, rank 2 = 546 nm emerald, rank 3 = tertiary), `14 pt` app icon, middle-truncated process name, right-aligned `68 pt` download/upload monospaced columns, and a `1.5 pt` bottom-edge proportional spectral share bar (`6%–100%`, `58%` dark / `48%` light; rank 0 in 589 nm gold, others by dominant transfer direction; `0.2 s` ease-out disabled under Reduce Motion).
+- **`HealthStrip`:** `16 pt`-high `Theme.inset` spectrogram inside `GroupCard` layering a Canvas micro-scale tick ruler (`0.5 pt` ticks every `6 pt`, `4 pt` major / `2.5 pt` minor), up to 28 vertical member emission lines (`2.2 pt` wide; `8.5 pt` tall tested in `Theme.latencyDot`, `5 pt` tall untested at `32%` tertiary), and a right-aligned `9.5 pt` monospaced member or `"+N"` overflow count.
+- **`NodeCell`:** Two-column `LazyVGrid` (`s` gaps) card (`rounded.tile`, `8 pt` padding). Selected state switches to `Theme.controlFill`, `0.85 pt` `48%` `Theme.accent` border, leading doubled `12 pt` `EmissionBar`, `12 pt` semibold `Theme.accentForeground` name, and trailing `9.5 pt` bold checkmark. A reserved `9.5 pt` subtitle line keeps uniform cell height; an independent bottom-right `LatencyLabel` button triggers single-node testing.
+- **`SubscriptionUsageBar`:** `4 pt`-high recessed track (`1.5 pt` radius, `0.5 pt` `Theme.panelBorder`) filled in 589 nm gold (≤ 75%), 615 nm ochre (> 75%), or 656 nm red (> 90%), paired with `10 pt` monospaced used/total bytes.
+- **`ConfirmationOverlay`, `ToastView` & `ErrorBanner`:** In-panel `ConfirmationOverlay` prevents system alerts from closing the menu-bar popover (`78%` canvas scrim, `294 pt` card, `EmissionBar` header, `⎋` cancel, non-Return destructive confirmation in `12%` red fill / `0.75 pt` `45%` red border). `ToastView` confirms copies and flushes for ~2 s at the bottom without stealing focus (opacity-only transition under Reduce Motion). `ErrorBanner` expands from 2 to 12 selectable lines on tap with inline dismiss and copy buttons.
+- **`MenuBarSpeedImage`:** `88 × 22 pt` AppKit template image combining the `18 pt` active/idle status icon, `4 pt` gap, and `66 × 22 pt` two-line right-aligned `8 pt` bold monospaced `↑` / `↓` speed block.
 
 ## Do's and Don'ts
 
 ### Do:
-
-- **Do** follow macOS appearance, native controls, SF Symbols, and system text hierarchy.
-- **Do** reuse the established panel, tile, chip, and spacing values rather than introducing parallel scales.
-- **Do** preserve visible text and state indicators alongside semantic network colors.
-- **Do** distinguish untested latency, timeout, a stopped core, and a running core without traffic takeover.
-- **Do** keep browser specimens explicitly labeled as representative native-component equivalents, not SwiftUI implementation code.
+- **Do** keep roughly 92% of every surface inside the opaque stepped charcoal (dark) or warm mineral-bone (light) continuum, using spectral wavelengths strictly for real state, active selection, directional telemetry, and rule taxonomy.
+- **Do** verify that every text-on-surface and tag-on-tint color pairing clears ≥ 4.5:1 WCAG AA contrast in both macOS Light and Dark appearances via `ThemeTests`.
+- **Do** route all live speeds, byte counts, ports, latencies, timestamps, and rule ordinals through `Theme.numeral` (`.monospaced` + `.monospacedDigit()`), keeping Simplified Chinese labels in `.default` SF Pro.
+- **Do** reuse `Theme.Radius` (`3 / 4 / 5 / 6 pt`), `Theme.Space` (`4 / 8 / 12 / 16 pt`), `EmissionBar`, and `0.5 pt` mineral hairlines rather than introducing parallel scales or capsule tags.
+- **Do** respect `accessibilityReduceMotion` on every spring glide, press scale, hover transition, pulse symbol, and share-bar animation, falling back to instant state or gentle opacity crossfades.
+- **Do** keep browser HTML/CSS specimens in `.impeccable/design.json` explicitly labeled as representative native equivalents, never shipping SwiftUI code.
 
 ### Don't:
-
-- **Don't** follow the user's system accent in place of the confirmed OrangePulse brand orange, or recolor semantic network states and traffic series as decorative accents.
-- **Don't** turn the menu-bar interface into a main-window layout or add unsupported responsive breakpoints.
-- **Don't** reintroduce glass backgrounds, saturated-orange selection fills, or decorative shadows; retain the shared fine outline and native dividers.
-- **Don't** bypass the existing Reduce Motion checks on toggle, press, or hover feedback.
-- **Don't** treat synthesized tonal ramps, browser focus styling, or browser component metrics as extracted shipping tokens.
+- **Don't** reintroduce Stash/iOS oversized rounded cards (`14 pt` radii), translucent glass/blur materials, saturated orange/blue solid fill blocks, or drop shadows on resting cards and tiles.
+- **Don't** let the user's macOS system accent replace the calibrated 589 nm Sodium Gold palette, or paint decorative spectral colors onto inactive/unselected UI.
+- **Don't** use `*-tick-light` micro-mark colors (`emerald-tick-light`, `ochre-tick-light`, `red-tick-light`) for body text or labels—they are tuned for ≤ 4.5 pt optical marks only.
+- **Don't** allow `HomeTab` to resize or jitter vertically between running, stopped, and 0–4 active process states; preserve the fixed `360 × 560 pt` popover and fixed-height `TopProcessesPanel`.
+- **Don't** present destructive confirmations through native system alerts that steal key focus and dismiss the menu-bar popover; always route through `ConfirmationOverlay`.
+- **Don't** treat synthesized OKLCH tonal ramps or browser specimen CSS rules in `.impeccable/design.json` as extracted shipping SwiftUI tokens.

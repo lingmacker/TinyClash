@@ -145,6 +145,7 @@ struct RuleEditorPage: View {
                     }
                 }
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     PanelSection {
@@ -192,14 +193,15 @@ struct RuleEditorPage: View {
                             }
                         }
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("预览").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        Text(rule).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("预览").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.inkSecondary)
+                        Text(rule).font(.system(.caption, design: .monospaced)).foregroundStyle(Theme.inkPrimary).textSelection(.enabled)
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Theme.inset, in: RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 0.5))
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 2)
                     if let error {
                         Text(error).font(.caption).foregroundStyle(Theme.failure).textSelection(.enabled).padding(.horizontal, 4)
                     }
@@ -346,6 +348,7 @@ struct GroupEditorPage: View {
                     }
                 }
             }
+            Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     PanelSection {
@@ -353,7 +356,7 @@ struct GroupEditorPage: View {
                             if original == nil {
                                 TextField("例如 我的香港", text: $group.name).panelField().frame(width: PanelMetrics.fieldWidth)
                             } else {
-                                Text(group.name).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Text(group.name).foregroundStyle(Theme.inkSecondary).lineLimit(1).truncationMode(.middle)
                             }
                         }
                         PanelRow(title: "类型", divider: group.isAutoTest) {
@@ -383,9 +386,9 @@ struct GroupEditorPage: View {
                     PanelSection(title: "成员（已选 \(group.proxies.count)）") {
                         TextField("搜索", text: $search).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34)
                             .accessibilityLabel("搜索成员")
-                        Divider()
+                        Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
                         if state.proxies.isEmpty {
-                            Text("内核未运行，无法列出节点").font(.caption).foregroundStyle(.secondary).padding(12)
+                            Text("内核未运行，无法列出节点").font(.caption).foregroundStyle(Theme.inkSecondary).padding(12)
                         }
                         let selected = Set(group.proxies)
                         LazyVStack(spacing: 0) {
@@ -399,7 +402,7 @@ struct GroupEditorPage: View {
                                     HStack {
                                         Text(name).font(.callout).lineLimit(1).truncationMode(.middle).help(name)
                                         Spacer()
-                                        Text(state.proxies[name]?.type ?? "").font(.caption2).foregroundStyle(.secondary)
+                                        Text(state.proxies[name]?.type ?? "").font(.caption2).foregroundStyle(Theme.inkSecondary)
                                     }
                                 }
                                 .toggleStyle(.checkbox)
@@ -409,7 +412,7 @@ struct GroupEditorPage: View {
                         }
                     }
                     if let msg = error ?? validationMessage {
-                        Text(msg).font(.caption).foregroundStyle(error != nil ? Theme.failure : .secondary)
+                        Text(msg).font(.caption).foregroundStyle(error != nil ? Theme.failure : Theme.inkSecondary)
                             .textSelection(.enabled).padding(.horizontal, 4)
                     }
                     ConfigWriteNotice(placement: original == nil ? "策略组追加到 proxy-groups 末尾。" : "保存后原位替换该策略组，未在此显示的字段（如 use、lazy）保持不变。")
@@ -472,8 +475,8 @@ struct ConfigWriteNotice: View {
                 Text("订阅更新会覆盖本地修改：修改后自动更新会暂停，手动更新前会提示并备份。").foregroundStyle(Theme.warningText)
             }
         }
-        .font(.caption2).foregroundStyle(.secondary)
+        .font(.caption2).foregroundStyle(Theme.inkSecondary)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 2)
     }
 }

@@ -144,6 +144,6 @@ final class ProcessTrafficTests: XCTestCase {
         XCTAssertNil(ProcessIconCache.appBundlePath(from: "/usr/bin/ssh"))
         XCTAssertEqual(ProcessIconCache.fallbackSymbol(forName: "未知进程", path: nil), "network")
         XCTAssertEqual(ProcessIconCache.fallbackSymbol(forName: "ssh", path: "/usr/bin/ssh"), "terminal")
-        XCTAssertEqual(ProcessIconCache.fallbackSymbol(forName: "CustomDaemon", path: "/Library/CustomDaemon"), "app")
+        XCTAssertEqual(ProcessIconCache.fallbackSymbol(forName: "CustomDaemon", path: "/Library/CustomDaemon"), "macwindow")
     }
 }
