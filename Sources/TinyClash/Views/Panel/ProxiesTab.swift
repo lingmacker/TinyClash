@@ -19,7 +19,20 @@ struct ProxiesTab: View {
     @State private var route = Route.list
     @State private var offlineGroups: [ProxyItem] = []
 
-    private enum Route { case list, add, edit(CustomGroup), requests }
+    private enum Route {
+        case list, add, edit(CustomGroup), requests
+
+        enum ID: Equatable { case list, add, edit(String), requests }
+        var id: ID {
+            switch self {
+            case .list: return .list
+            case .add: return .add
+            case .edit(let group): return .edit(group.name)
+            case .requests: return .requests
+            }
+        }
+        var isList: Bool { if case .list = self { return true } else { return false } }
+    }
 
     private struct OfflineKey: Equatable {
         var running: Bool
@@ -70,26 +83,31 @@ struct ProxiesTab: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch route {
-        case .requests:
-            RequestLogsPage { route = .list }
-        case .add:
-            GroupEditorPage { route = .list }
-        case .edit(let group):
-            GroupEditorPage(original: group, canEdit: canEditGroups, onDeleted: { openGroup = nil }) {
-                route = .list
-            }
-        case .list:
-            Group {
-                if let name = openGroup, let group = resolvedGroup(name) {
-                    GroupDetail(group: group, canEdit: canEditGroups, edit: { edit(name) }) { openGroup = nil }
-                } else {
-                    overview
+        let activeGroup = openGroup.flatMap(resolvedGroup)
+        SubpageOverlayContainer(routeID: route.id, isShowingSubpage: !route.isList, style: .sheet) {
+            SubpageOverlayContainer(routeID: activeGroup?.name, isShowingSubpage: activeGroup != nil, style: .push) {
+                overview
+            } subpage: {
+                if let group = activeGroup {
+                    GroupDetail(group: group, canEdit: canEditGroups, edit: { edit(group.name) }) { openGroup = nil }
                 }
             }
             .onChange(of: state.groupNames) {
                 if let name = openGroup, resolvedGroup(name) == nil {
                     openGroup = nil
+                }
+            }
+        } subpage: {
+            switch route {
+            case .list:
+                EmptyView()
+            case .requests:
+                RequestLogsPage { route = .list }
+            case .add:
+                GroupEditorPage { route = .list }
+            case .edit(let group):
+                GroupEditorPage(original: group, canEdit: canEditGroups, onDeleted: { openGroup = nil }) {
+                    route = .list
                 }
             }
         }
@@ -133,7 +151,7 @@ struct ProxiesTab: View {
                 }
             }
             .font(Theme.toolbarFont)
-            .buttonStyle(.borderless)
+            .buttonStyle(.toolbarButton)
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
@@ -199,9 +217,16 @@ extension ProxiesTab {
 
 private struct GroupCard: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let group: ProxyItem
 
     var body: some View {
+        let isTesting = state.testingGroups.contains(group.name)
+        let isOffline = !state.isRunning
+        let chain = Array(state.resolvedChain(from: group).dropFirst())
+        let routeText = isOffline ? "内核未运行" : (chain.isEmpty ? "—" : chain.joined(separator: " › "))
+        let spinnerTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.72).combined(with: .opacity)
+
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 Text(group.name)
@@ -211,24 +236,25 @@ private struct GroupCard: View {
                     .truncationMode(.middle)
                 Tag(text: typeTitle(group.type), tint: Theme.groupTypeTint(group.type))
                 Spacer(minLength: 4)
-                if state.testingGroups.contains(group.name) { ProgressView().controlSize(.mini) }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(Theme.inkTertiary)
+                if isTesting {
+                    ProgressView().controlSize(.mini)
+                        .transition(spinnerTransition)
+                }
+                DrillChevron()
             }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isTesting)
             HStack(spacing: 6) {
-                let isOffline = !state.isRunning
-                let chain = Array(state.resolvedChain(from: group).dropFirst())
-                let routeText = isOffline ? "内核未运行" : (chain.isEmpty ? "—" : chain.joined(separator: " › "))
                 Text(routeText)
                     .font(.caption)
                     .foregroundStyle(Theme.inkSecondary)
                     .lineLimit(1)
                     .truncationMode(.head)
+                    .contentTransition(.opacity)
                     .help(chain.joined(separator: " › "))
                 Spacer(minLength: 4)
                 if !isOffline, let last = chain.last { LatencyLabel(ms: state.delay(of: last)) }
             }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: routeText)
             HealthStrip(members: group.all ?? [])
         }
         .panel(padding: 11)
@@ -239,6 +265,7 @@ private struct GroupCard: View {
 /// 光谱发射刻度带：通栏底缘微刻度标尺 + 成员光谱竖线 + 右对齐成员计数
 private struct HealthStrip: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let members: [String]
     private let limit = 28
 
@@ -259,11 +286,17 @@ private struct HealthStrip: View {
             .allowsHitTesting(false)
 
             HStack(spacing: 3) {
-                ForEach(members.prefix(limit), id: \.self) { name in
+                ForEach(Array(members.prefix(limit).enumerated()), id: \.element) { index, name in
                     let d = state.delay(of: name)
                     RoundedRectangle(cornerRadius: 0.75, style: .continuous)
                         .fill(d == nil ? Theme.inkTertiary.opacity(0.32) : Theme.latencyDot(d))
                         .frame(width: 2.2, height: d == nil ? 5 : 8.5)
+                        .animation(
+                            reduceMotion
+                                ? Theme.Motion.reduceFade
+                                : Theme.Motion.pop.delay(min(Double(index) * 0.008, 0.12)),
+                            value: d
+                        )
                 }
                 Spacer(minLength: 4)
                 Text(members.count > limit ? "+\(members.count - limit)" : "\(members.count)")
@@ -293,12 +326,18 @@ func typeTitle(_ type: String) -> String {
 
 private struct GroupDetail: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let group: ProxyItem
     var canEdit: Bool
     var edit: () -> Void
     var back: () -> Void
     @State private var search = ""
+    @State private var pendingSelection: (token: UUID, node: String)?
     @AppStorage("sortNodesByDelay") private var sortByDelay = false
+
+    private var activeNodeName: String? {
+        pendingSelection?.node ?? group.now
+    }
 
     private var showsProtocol: Bool {
         let builtin = ProfileNodes.builtinProxyTypes
@@ -327,12 +366,13 @@ private struct GroupDetail: View {
         let isOffline = !state.isRunning
         let canSelect = state.isRunning && group.isSelectable
         let showProto = showsProtocol
+        let currentSelection = activeNodeName
         return VStack(spacing: 0) {
             SubpageHeader(title: group.name, back: back) {
                 HStack(spacing: 10) {
                     let testing = state.testingGroups.contains(group.name)
                     Button { Task { await state.testGroup(group.name) } } label: { TestingLabel(testing: testing) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.toolbarButton)
                         .toolbarAction(prominent: true)
                         .help("测试本组全部节点的延迟")
                         .disabled(!state.isRunning || testing)
@@ -348,14 +388,12 @@ private struct GroupDetail: View {
                         if state.isEditingSelectedProfile {
                             ProgressView().controlSize(.small)
                         } else {
-                            Image(systemName: "ellipsis.circle")
+                            HoverMenuIcon()
                         }
                     }
-                    .menuStyle(.borderlessButton)
-                    .controlSize(.small)
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
                     .menuIndicator(.hidden)
-                    .tint(Theme.inkSecondary)
-                    .foregroundStyle(Theme.inkSecondary)
                     .fixedSize()
                     .help("排序与编辑")
                     .accessibilityLabel("「\(group.name)」的更多操作")
@@ -388,15 +426,22 @@ private struct GroupDetail: View {
                         NodeCell(
                             name: name,
                             groupName: group.name,
-                            selected: !isOffline && group.now == name,
+                            selected: !isOffline && currentSelection == name,
                             canSelect: canSelect,
                             canTest: state.isRunning,
                             detail: nodeDetail(state.proxies[name], showsProtocol: showProto),
                             delay: state.delay(of: name),
                             isTesting: state.isTestingItem(name),
                             onSelect: {
-                                guard canSelect, group.now != name else { return }
-                                Task { await state.select(group: group.name, proxy: name) }
+                                guard canSelect, currentSelection != name else { return }
+                                let token = UUID()
+                                pendingSelection = (token, name)
+                                Task {
+                                    await state.select(group: group.name, proxy: name)
+                                    if pendingSelection?.token == token {
+                                        pendingSelection = nil
+                                    }
+                                }
                             },
                             onTest: {
                                 guard state.isRunning else { return }
@@ -407,14 +452,18 @@ private struct GroupDetail: View {
                         .equatable()
                     }
                 }
+                .animation(reduceMotion ? nil : Theme.Motion.reorder, value: sortByDelay)
                 .padding(14)
             }
         }
+        .onChange(of: group.name) { pendingSelection = nil }
+        .onChange(of: state.isRunning) { if !state.isRunning { pendingSelection = nil } }
     }
 }
 
 /// 节点卡片：哑光工作板 + 选中态 589 nm 双钠金发射线与描边；右下角独立延迟测速按钮
 struct NodeCell: View, Equatable {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let name: String
     var groupName: String = ""
     var selected: Bool = false
@@ -468,10 +517,12 @@ struct NodeCell: View, Equatable {
 
     private func card(selected: Bool, detail: String?) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
+        let markTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.70).combined(with: .opacity)
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 if selected {
                     EmissionBar(color: Theme.accent, doubled: true, height: 12)
+                        .transition(markTransition)
                 }
                 Text(name)
                     .font(.system(size: 12, weight: selected ? .semibold : .regular))
@@ -483,6 +534,7 @@ struct NodeCell: View, Equatable {
                     Image(systemName: "checkmark")
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(Theme.accentForeground)
+                        .transition(markTransition)
                 }
             }
             Text(detail ?? " ")
@@ -499,21 +551,33 @@ struct NodeCell: View, Equatable {
         .overlay(shape.strokeBorder(selected ? Theme.accent.opacity(0.48) : Theme.panelBorder, lineWidth: selected ? 0.85 : 0.5))
         .contentShape(shape)
         .hoverHighlight(cornerRadius: Theme.Radius.tile)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: selected)
     }
 
     @ViewBuilder private var latency: some View {
-        if isTesting {
-            ProgressView().controlSize(.mini)
-        } else {
-            Button(action: onTest) {
-                LatencyLabel(ms: delay, placeholder: "测速")
-                    .contentShape(Rectangle())
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
+        ZStack {
+            if isTesting {
+                ProgressView().controlSize(.mini)
+                    .transition(slotTransition)
+            } else {
+                Button(action: onTest) {
+                    LatencyLabel(ms: delay, placeholder: "测速")
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 1)
+                        .contentShape(Rectangle())
+                        .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: canTest)
+                }
+                .buttonStyle(PressableStyle(scale: 0.94, pressedOpacity: 0.78))
+                .padding(.horizontal, -3)
+                .padding(.vertical, -1)
+                .disabled(!canTest)
+                .transition(slotTransition)
+                .help("测试延迟")
+                .accessibilityLabel("测试「\(name)」的延迟")
             }
-            .buttonStyle(.plain)
-            .disabled(!canTest)
-            .help("测试延迟")
-            .accessibilityLabel("测试「\(name)」的延迟")
         }
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: isTesting)
     }
 }
 

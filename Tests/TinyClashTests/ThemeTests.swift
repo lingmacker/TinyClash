@@ -162,4 +162,9 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(Theme.networkTint("UDP"), Theme.upload)
         XCTAssertEqual(Theme.networkTint("icmp"), Theme.inkSecondary)
     }
+
+    func testPanelTabIndicesAreStrictlySequentialForDirectionalTransitions() {
+        let indices = PanelTab.allCases.map(\.index)
+        XCTAssertEqual(indices, Array(0..<PanelTab.allCases.count))
+    }
 }

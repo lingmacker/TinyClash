@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RuleProvidersPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var back: () -> Void
     @State private var route = Route.list
     @State private var definitions: [RuleProviderDefinition] = []
@@ -11,7 +12,18 @@ struct RuleProvidersPage: View {
     @State private var runtimeError: String?
     @State private var requestID = UUID()
 
-    private enum Route { case list, edit(RuleProviderDefinition) }
+    private enum Route {
+        case list, edit(RuleProviderDefinition)
+
+        enum ID: Equatable { case list, edit(String) }
+        var id: ID {
+            switch self {
+            case .list: return .list
+            case .edit(let provider): return .edit(provider.name)
+            }
+        }
+        var isList: Bool { if case .list = self { return true } else { return false } }
+    }
 
     private struct LoadKey: Equatable {
         var profileID: UUID?
@@ -30,20 +42,19 @@ struct RuleProvidersPage: View {
     }
 
     var body: some View {
-        Group {
-            switch route {
-            case .list:
-                providerList.task(id: loadKey) { await load() }
-            case .edit(let provider):
-                if let id = state.selectedProfileID {
-                    RuleProviderEditorPage(original: provider, profileID: id, back: showList)
-                }
+        SubpageOverlayContainer(routeID: route.id, isShowingSubpage: !route.isList) {
+            providerList.task(id: loadKey) { await load() }
+        } subpage: {
+            if case .edit(let provider) = route, let id = state.selectedProfileID {
+                RuleProviderEditorPage(original: provider, profileID: id, back: showList)
             }
         }
     }
 
     private var providerList: some View {
-        VStack(spacing: 0) {
+        let isUpdatingAny = !state.updatingRuleProviders.isEmpty
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
+        return VStack(spacing: 0) {
             SubpageHeader(title: "规则集", back: back)
             HStack(spacing: 10) {
                 HStack(spacing: 3) {
@@ -53,18 +64,23 @@ struct RuleProvidersPage: View {
                 .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
                 Button { update() } label: {
-                    if !state.updatingRuleProviders.isEmpty {
-                        ProgressView().controlSize(.mini)
-                    } else {
-                        Label("更新全部", systemImage: "arrow.down.circle")
+                    ZStack {
+                        if isUpdatingAny {
+                            ProgressView().controlSize(.mini)
+                                .transition(slotTransition)
+                        } else {
+                            Label("更新全部", systemImage: "arrow.down.circle")
+                                .transition(slotTransition)
+                        }
                     }
+                    .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isUpdatingAny)
                 }
                 .toolbarAction()
                 .help("下载已加载的 HTTP 规则集，不改写 YAML 或重启内核")
                 .disabled(!canUpdate || !providers.values.contains(where: \.isRemoteRuleProvider))
             }
             .font(Theme.toolbarFont)
-            .buttonStyle(.borderless)
+            .buttonStyle(.toolbarButton)
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
@@ -113,7 +129,9 @@ struct RuleProvidersPage: View {
             VStack(alignment: .leading, spacing: 4) {
                 notice("读取运行状态失败：\(runtimeError)", color: Theme.failure)
                 Button("重试读取状态") { Task { await load() } }
-                    .font(.caption).buttonStyle(.borderless)
+                    .font(.caption)
+                    .buttonStyle(.toolbarButton)
+                    .toolbarAction(prominent: true)
             }
         }
     }
@@ -219,24 +237,30 @@ struct RuleProvidersPage: View {
 }
 
 struct RuleProviderCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var definition: RuleProviderDefinition
     var runtime: ProviderItem?
     var isUpdating: Bool
 
     var body: some View {
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.72).combined(with: .opacity)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(definition.name).font(.callout.weight(.semibold))
                     .foregroundStyle(Theme.inkPrimary)
                     .lineLimit(1).truncationMode(.middle).help(definition.name)
                 Spacer(minLength: 4)
-                if isUpdating {
-                    ProgressView().controlSize(.mini)
-                        .accessibilityLabel("正在更新规则集")
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.inkTertiary)
+                ZStack {
+                    if isUpdating {
+                        ProgressView().controlSize(.mini)
+                            .transition(slotTransition)
+                            .accessibilityLabel("正在更新规则集")
+                    } else {
+                        DrillChevron()
+                            .transition(slotTransition)
+                    }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isUpdating)
             }
             HStack(spacing: 6) {
                 Tag(text: RuleProviderEditorPage.typeTitle(definition.type), tint: Theme.ruleProviderSourceTint(definition.type))
@@ -273,6 +297,7 @@ struct RuleProviderCard: View {
 
 struct RuleProviderEditorPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var original: RuleProviderDefinition?
     let profileID: UUID
     var back: () -> Void
@@ -339,28 +364,35 @@ struct RuleProviderEditorPage: View {
     }
 
     var body: some View {
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         VStack(spacing: 0) {
             SubpageHeader(title: original == nil ? "添加规则集" : "编辑规则集", back: back) {
-                if saving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    HStack(spacing: 10) {
-                        if original != nil {
-                            Button(role: .destructive) {
-                                state.confirm("删除规则集「\(provider.name)」？",
-                                              message: "只删除当前 YAML 中的规则集定义，不删除本地文件。若仍被 RULE-SET 引用，需先修改引用规则。",
-                                              action: delete)
-                            } label: { Image(systemName: "trash") }
-                                .help("删除规则集").accessibilityLabel("删除规则集")
-                                .disabled(!canEdit)
+                ZStack {
+                    if saving {
+                        ProgressView().controlSize(.small)
+                            .transition(slotTransition)
+                    } else {
+                        HStack(spacing: 10) {
+                            if original != nil {
+                                Button(role: .destructive) {
+                                    state.confirm("删除规则集「\(provider.name)」？",
+                                                  message: "只删除当前 YAML 中的规则集定义，不删除本地文件。若仍被 RULE-SET 引用，需先修改引用规则。",
+                                                  action: delete)
+                                } label: { Image(systemName: "trash") }
+                                    .buttonStyle(IconActionStyle(hoverTint: Theme.failure))
+                                    .help("删除规则集").accessibilityLabel("删除规则集")
+                                    .disabled(!canEdit)
+                            }
+                            Button(original == nil ? "添加" : "保存", action: save)
+                                .buttonStyle(.toolbarButton)
+                                .toolbarAction(prominent: true)
+                                .keyboardShortcut(.defaultAction)
+                                .disabled(!canEdit || validationMessage != nil || definition == original)
                         }
-                        Button(original == nil ? "添加" : "保存", action: save)
-                            .toolbarAction(prominent: true)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(!canEdit || validationMessage != nil || definition == original)
+                        .transition(slotTransition)
                     }
-                    .buttonStyle(.borderless)
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: saving)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
@@ -409,9 +441,12 @@ struct RuleProviderEditorPage: View {
                     if let message = error ?? validationMessage {
                         Text(message).font(.caption).foregroundStyle(error != nil ? Theme.failure : Theme.inkSecondary)
                             .textSelection(.enabled).padding(.horizontal, 4)
+                            .transition(.opacity)
                     }
                 }
                 .padding(14)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: provider.type)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: error)
             }
         }
         .disabled(saving)

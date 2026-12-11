@@ -104,6 +104,19 @@ final class AppState {
     var groupNames: [String] = []
     var testingGroups: Set<String> = []
     var testingProxies: Set<String> = []
+    /// 最近一次从内核拉取的 proxy-providers 缓存，供「节点列表」首帧零延迟展示
+    @ObservationIgnored private(set) var cachedProxyProviders: [ProviderItem] = []
+    /// 「节点列表」完整分组缓存（含离线配置），避免重复读盘和切页卡顿
+    @ObservationIgnored private var allNodesCache: (key: AllNodesCacheKey, sections: [NodeSection])?
+
+    struct AllNodesCacheKey: Equatable {
+        var running: Bool
+        var profileID: UUID?
+        var port: Int?
+        var revision: Int
+        var profileIDs: [UUID]
+        var profileUpdatedAts: [Date]
+    }
 
     var profiles: [Profile] = []
     var updatingProfiles: Set<UUID> = []
@@ -552,6 +565,8 @@ final class AppState {
         runtime = nil
         proxies = [:]
         groupNames = []
+        cachedProxyProviders = []
+        allNodesCache = nil
         connections = []
         upSpeed = 0
         downSpeed = 0
@@ -836,31 +851,65 @@ final class AppState {
         guard let api else { throw APIError.notRunning }
         async let proxiesTask = api.proxies()
         async let providersTask = api.proxyProviders()
-        var all = try await proxiesTask
+        let rawProxies = try await proxiesTask
         let providers = try await providersTask
-        // proxy-providers 中的节点不会出现在 /proxies，需要从 /providers/proxies 合并
-        var providerOf: [String: String] = [:]
-        for provider in providers {
-            for node in provider.proxies ?? [] where all[node.name] == nil {
-                all[node.name] = node
-                providerOf[node.name] = provider.name
+
+        // 合并与排序放在后台线程，避免大量节点时占用主线程
+        let merged = await Task.detached { () -> (all: [String: ProxyItem], providerOf: [String: String], names: [String]) in
+            var all = rawProxies
+            var providerOf: [String: String] = [:]
+            for provider in providers {
+                for node in provider.proxies ?? [] where all[node.name] == nil {
+                    all[node.name] = node
+                    providerOf[node.name] = provider.name
+                }
             }
-        }
-        let order = all["GLOBAL"]?.all ?? []
-        var names = order.filter { all[$0]?.isGroup == true && all[$0]?.hidden != true }
-        // 补上 GLOBAL.all 中未列出的组
-        names += all.values.filter { $0.isGroup && $0.hidden != true && $0.name != "GLOBAL" && !names.contains($0.name) }
-            .map(\.name).sorted()
-        names.append("GLOBAL")
-        proxies = all
-        groupNames = names
-        nodeProviders = providerOf
+            let order = all["GLOBAL"]?.all ?? []
+            var names = order.filter { all[$0]?.isGroup == true && all[$0]?.hidden != true }
+            // 补上 GLOBAL.all 中未列出的组
+            names += all.values.filter { $0.isGroup && $0.hidden != true && $0.name != "GLOBAL" && !names.contains($0.name) }
+                .map(\.name).sorted()
+            names.append("GLOBAL")
+            return (all, providerOf, names)
+        }.value
+
+        cachedProxyProviders = providers
+        if proxies != merged.all { proxies = merged.all }
+        if groupNames != merged.names { groupNames = merged.names }
+        nodeProviders = merged.providerOf
         if let profileID = selectedProfileID {
             updateProviderSubscriptions(for: profileID, providers: providers)
         }
         // 请求前已测完的结果内核数据里都有了；请求期间新测完的留到下次刷新
         for name in settled { freshDelays[name] = nil }
-        return (providers, all)
+        return (providers, merged.all)
+    }
+
+    var currentAllNodesCacheKey: AllNodesCacheKey {
+        AllNodesCacheKey(
+            running: isRunning,
+            profileID: selectedProfileID,
+            port: api?.port,
+            revision: profileRevision,
+            profileIDs: profiles.map(\.id),
+            profileUpdatedAts: profiles.map(\.updatedAt)
+        )
+    }
+
+    /// 「节点列表」首帧瞬时数据：优先命中缓存，其次直接用内存中的运行节点，绝不在点击瞬间阻塞主线程
+    func initialAllNodeSections() -> (sections: [NodeSection], fromCache: Bool) {
+        let key = currentAllNodesCacheKey
+        if let cached = allNodesCache, cached.key == key {
+            return (cached.sections, true)
+        }
+        if isRunning, let selected = selectedProfile, !proxies.isEmpty {
+            return (ProfileNodes.liveSections(for: selected, providers: cachedProxyProviders, proxies: proxies), false)
+        }
+        return ([], false)
+    }
+
+    func storeAllNodeSections(_ sections: [NodeSection], for key: AllNodesCacheKey) {
+        allNodesCache = (key, sections)
     }
 
     /// 菜单 / 列表中实际展示的组：全局模式只显示 GLOBAL，直连模式不显示
@@ -1692,26 +1741,31 @@ final class AppState {
     }
 
     private func updateProviderSubscriptions(for profileID: UUID, providers: [ProviderItem]) {
-        let profile = profiles.first { $0.id == profileID }
-        let yamlProviders: [ProxyProviderDefinition]
-        if let profile, let data = try? Data(contentsOf: profile.fileURL) {
-            yamlProviders = ConfigOverlay.proxyProviders(in: String(decoding: data, as: UTF8.self))
-        } else {
-            yamlProviders = []
-        }
+        let profileURL = profiles.first { $0.id == profileID }?.fileURL
+        let existingCached = providerSubscriptions[profileID] ?? []
+        Task { [weak self] in
+            let resolved = await Task.detached { () -> (subscriptions: [ProviderSubscription], missingHTTP: [ProxyProviderDefinition]) in
+                let yamlProviders: [ProxyProviderDefinition]
+                if let profileURL, let data = try? Data(contentsOf: profileURL) {
+                    yamlProviders = ConfigOverlay.proxyProviders(in: String(decoding: data, as: UTF8.self))
+                } else {
+                    yamlProviders = []
+                }
+                return ProfileNodes.resolveProviderSubscriptions(
+                    yamlProviders: yamlProviders,
+                    runtimeProviders: providers,
+                    cached: existingCached
+                )
+            }.value
+            guard let self, self.selectedProfileID == profileID else { return }
+            self.applyProviderSubscriptions(resolved.subscriptions, for: profileID)
 
-        let resolved = ProfileNodes.resolveProviderSubscriptions(
-            yamlProviders: yamlProviders,
-            runtimeProviders: providers,
-            cached: providerSubscriptions[profileID] ?? []
-        )
-        applyProviderSubscriptions(resolved.subscriptions, for: profileID)
-
-        let pending = resolved.missingHTTP.filter {
-            !attemptedProviderSubFetches.contains("\(profileID.uuidString):\($0.url)")
+            let pending = resolved.missingHTTP.filter {
+                !self.attemptedProviderSubFetches.contains("\(profileID.uuidString):\($0.url)")
+            }
+            guard !pending.isEmpty else { return }
+            self.fetchMissingProviderSubscriptions(pending, for: profileID)
         }
-        guard !pending.isEmpty else { return }
-        fetchMissingProviderSubscriptions(pending, for: profileID)
     }
 
     private func applyProviderSubscriptions(_ items: [ProviderSubscription], for profileID: UUID) {

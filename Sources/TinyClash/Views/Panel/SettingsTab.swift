@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsTab: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editingBypass = false
     @State private var runningAction: String?
     @FocusState private var dnsFieldFocused: Bool
@@ -11,10 +12,10 @@ struct SettingsTab: View {
     @State private var portText = ""
 
     var body: some View {
-        if editingBypass {
-            BypassPage(back: { editingBypass = false })
-        } else {
+        SubpageOverlayContainer(routeID: editingBypass, isShowingSubpage: editingBypass) {
             root
+        } subpage: {
+            BypassPage(back: { editingBypass = false })
         }
     }
 
@@ -80,33 +81,44 @@ struct SettingsTab: View {
                         Toggle("通过代理更新订阅", isOn: $state.subscriptionViaProxy).labelsHidden().toggleStyle(.settingsSwitch)
                     }
                     PanelRow(title: "版本更新", divider: false) {
-                        Text(state.appVersionText)
-                            .font(Theme.numeral(11.5, weight: .regular)).foregroundStyle(Theme.inkSecondary)
-                        if let update = state.availableUpdate {
-                            Button("下载 v\(update.version)") { NSWorkspace.shared.open(update.htmlURL) }
-                                .buttonStyle(.settingsAction)
-                                .help("在 GitHub 打开 v\(update.version) 的发布页")
+                        HStack(spacing: Theme.Space.s) {
+                            Text(state.appVersionText)
+                                .font(Theme.numeral(11.5, weight: .regular)).foregroundStyle(Theme.inkSecondary)
+                            if let update = state.availableUpdate {
+                                Button("下载 v\(update.version)") { NSWorkspace.shared.open(update.htmlURL) }
+                                    .buttonStyle(.settingsAction)
+                                    .transition(reduceMotion ? .opacity : .scale(scale: 0.88).combined(with: .opacity))
+                                    .help("在 GitHub 打开 v\(update.version) 的发布页")
+                            }
+                            dataAction("检查更新", id: "update", disabled: false) {
+                                await state.checkForUpdates()
+                            }
                         }
-                        dataAction("检查更新", id: "update", disabled: false) {
-                            await state.checkForUpdates()
-                        }
+                        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: state.availableUpdate?.version)
                     }
                 }
 
                 PanelSection(title: "TUN") {
                     PanelRow(title: "内核授权") {
-                        if state.isPrivileged {
-                            HStack(spacing: 5) {
-                                RoundedRectangle(cornerRadius: 1, style: .continuous).fill(Theme.active).frame(width: 4.5, height: 4.5)
-                                Text("已授权").font(.callout.weight(.medium)).foregroundStyle(Theme.active)
+                        HStack(spacing: Theme.Space.s) {
+                            if state.isPrivileged {
+                                HStack(spacing: 5) {
+                                    RoundedRectangle(cornerRadius: 1, style: .continuous).fill(Theme.active).frame(width: 4.5, height: 4.5)
+                                    Text("已授权").font(.callout.weight(.medium)).foregroundStyle(Theme.active)
+                                }
+                                .transition(.opacity)
+                                Button("撤销") { Task { await state.revokePrivilege() } }
+                                    .buttonStyle(.settingsAction)
+                                    .transition(.opacity)
+                            } else {
+                                Button("授权…") {
+                                    Task { if await state.grantPrivilege(), state.isRunning { await state.restartCore() } }
+                                }
+                                .buttonStyle(.settingsAction)
+                                .transition(.opacity)
                             }
-                            Button("撤销") { Task { await state.revokePrivilege() } }.buttonStyle(.settingsAction)
-                        } else {
-                            Button("授权…") {
-                                Task { if await state.grantPrivilege(), state.isRunning { await state.restartCore() } }
-                            }
-                            .buttonStyle(.settingsAction)
                         }
+                        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: state.isPrivileged)
                     }
                     PanelRow(title: "协议栈") {
                         Menu {
@@ -122,23 +134,7 @@ struct SettingsTab: View {
                                 }
                             }
                         } label: {
-                            let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
-                            HStack(spacing: 6) {
-                                Text(tunStackTitle(state.tunStack))
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(Theme.settingsActionForeground)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(Theme.settingsActionForeground.opacity(0.85))
-                            }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3.5)
-                            .frame(width: 120)
-                            .background(Theme.controlFill, in: shape)
-                            .overlay(shape.strokeBorder(Theme.accent.opacity(0.42), lineWidth: 0.75))
-                            .contentShape(shape)
+                            TunStackMenuLabel(title: tunStackTitle(state.tunStack))
                         }
                         .menuStyle(.button)
                         .buttonStyle(.plain)
@@ -156,6 +152,7 @@ struct SettingsTab: View {
                                 .focused($dnsFieldFocused)
                                 .onSubmit { applyDNSIfNeeded() }
                         }
+                        .transition(reduceMotion ? .opacity : .offset(y: -4).combined(with: .opacity))
                     }
                 }
                 .onAppear { appliedTunDNSServer = state.tunDNSServer }
@@ -165,7 +162,11 @@ struct SettingsTab: View {
                 .onChange(of: state.tunSetDNS) { Task { await state.tunSettingsChanged() } }
 
                 PanelSection(title: "系统代理与测速", footer: "修改混合端口后按回车或失焦立即生效，并自动同步系统代理。") {
-                    NavRow(title: "绕过代理的地址", icon: "arrow.uturn.right", value: "\(state.bypassList.count) 项") { editingBypass = true }
+                    NavRow(title: "绕过代理的地址", icon: "arrow.uturn.right", value: "\(state.bypassList.count) 项") {
+                        applyDNSIfNeeded()
+                        applyPortIfNeeded()
+                        editingBypass = true
+                    }
                     PanelRow(title: "混合端口", icon: "number") {
                         TextField("7890", text: $portText)
                             .font(Theme.numeral(12, weight: .regular))
@@ -202,9 +203,11 @@ struct SettingsTab: View {
                             }
                             Button("打开内核日志") { NSWorkspace.shared.open(AppPaths.coreLog) }
                             Button("mihomo 配置文档") { NSWorkspace.shared.open(URL(string: "https://wiki.metacubex.one/config/")!) }
-                        } label: { Image(systemName: "ellipsis.circle") }
-                            .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                            .tint(Theme.inkSecondary).foregroundStyle(Theme.inkSecondary).fixedSize()
+                        } label: { HoverMenuIcon() }
+                            .menuStyle(.button)
+                            .buttonStyle(.plain)
+                            .menuIndicator(.hidden)
+                            .fixedSize()
                             .help("内核操作").accessibilityLabel("内核操作")
                     }
                     PanelRow(title: "远程规则集与代理集合", icon: "shippingbox") {
@@ -225,6 +228,7 @@ struct SettingsTab: View {
                 }
             }
             .padding(14)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: state.tunSetDNS)
         }
     }
 }
@@ -242,6 +246,7 @@ extension SettingsTab {
     private func dataAction(_ title: String, id: String, disabled: Bool,
                             perform: @escaping () async -> Void) -> some View {
         let running = runningAction == id
+        let spinnerTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.80).combined(with: .opacity)
         return Button {
             runningAction = id
             Task {
@@ -251,7 +256,13 @@ extension SettingsTab {
         } label: {
             Text(title)
                 .opacity(running ? 0 : 1)
-                .overlay { if running { ProgressView().controlSize(.mini) } }
+                .overlay {
+                    if running {
+                        ProgressView().controlSize(.mini)
+                            .transition(spinnerTransition)
+                    }
+                }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: running)
         }
         .buttonStyle(.settingsAction)
         .disabled(disabled || runningAction != nil)
@@ -259,7 +270,42 @@ extension SettingsTab {
     }
 }
 
-/// 颜色模式切换：与首页模式轨统一的精密钠金框选块
+/// 协议栈下拉菜单触发板：与行内设置按钮统一的悬停提亮与简洁切换
+private struct TunStackMenuLabel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+    var title: String
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(hovering ? Theme.toolbarHoverForeground : Theme.settingsActionForeground)
+                .contentTransition(.opacity)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle((hovering ? Theme.toolbarHoverForeground : Theme.settingsActionForeground).opacity(0.85))
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 3.5)
+        .frame(width: 120)
+        .background(
+            shape.fill(Theme.controlFill)
+                .overlay(shape.fill(Theme.accent.opacity(hovering ? 0.07 : 0)))
+        )
+        .overlay(shape.strokeBorder(Theme.accent.opacity(hovering ? 0.65 : 0.42), lineWidth: 0.75))
+        .contentShape(shape)
+        .onHover { hovering = $0 }
+        .onDisappear { hovering = false }
+        .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovering)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: title)
+    }
+}
+
+/// 颜色模式切换：与首页模式轨统一的精密钠金框选块（底层利落滑动，图标稳重不晃动）
 private struct AppearancePicker: View {
     @Binding var selection: AppearanceMode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -276,26 +322,27 @@ private struct AppearancePicker: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(selected ? Theme.accentForeground : Theme.inkSecondary)
                         .frame(width: 28, height: 20)
-                        .background {
-                            if selected {
-                                innerShape.fill(Theme.selectedSurface)
-                                    .overlay(innerShape.strokeBorder(Theme.accent.opacity(0.45), lineWidth: 0.75))
-                                    .matchedGeometryEffect(id: "selection", in: namespace)
-                            }
-                        }
                         .contentShape(innerShape)
-                        .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: !selected)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(PressableStyle(scale: 0.94, pressedOpacity: 0.84))
+                .matchedGeometryEffect(id: mode, in: namespace)
+                .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: !selected)
                 .help(mode.title)
                 .accessibilityLabel(mode.title)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .background {
+            innerShape
+                .fill(Theme.selectedSurface)
+                .overlay(innerShape.strokeBorder(Theme.accent.opacity(0.45), lineWidth: 0.75))
+                .matchedGeometryEffect(id: selection, in: namespace, isSource: false)
+                .allowsHitTesting(false)
+        }
         .padding(2)
         .background(Theme.inset, in: outerShape)
         .overlay(outerShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
-        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86), value: selection)
+        .animation(reduceMotion ? nil : Theme.Motion.springRail, value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("颜色模式")
     }
@@ -318,7 +365,7 @@ private struct BypassPage: View {
                         back()
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.toolbarButton)
                 .toolbarAction(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(draft == state.bypassText)

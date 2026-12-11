@@ -2,38 +2,43 @@ import SwiftUI
 
 struct AllNodesPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var back: () -> Void
-    @State private var sections: [NodeSection] = []
+    private let seededFromCache: Bool
+    @State private var sections: [NodeSection]
     @State private var search = ""
     @State private var collapsed: Set<String> = []
     @State private var testingSections: Set<String> = []
-    @State private var loading = false
+    @State private var loading: Bool
+    @State private var hasCompletedFirstLoad = false
     @State private var error: String?
 
-    private struct LoadKey: Equatable {
-        var running: Bool
-        var profileID: UUID?
-        var port: Int?
-        var revision: Int
-        var profileIDs: [UUID]
+    init(initialSections: [NodeSection] = [], seededFromCache: Bool = false, back: @escaping () -> Void) {
+        self.back = back
+        self.seededFromCache = seededFromCache
+        _sections = State(initialValue: initialSections)
+        _loading = State(initialValue: initialSections.isEmpty)
     }
 
-    private var loadKey: LoadKey {
-        LoadKey(
-            running: state.isRunning,
-            profileID: state.selectedProfileID,
-            port: state.api?.port,
-            revision: state.profileRevision,
-            profileIDs: state.profiles.map(\.id)
-        )
+    private enum Row: Identifiable {
+        case header(section: NodeSection, isExpanded: Bool, forceExpanded: Bool, isFirst: Bool)
+        case offlineHint(sectionID: String, text: String)
+        case pair(sectionID: String, rowIndex: Int, isLive: Bool, providerName: String?, left: ProxyItem, right: ProxyItem?)
+
+        var id: String {
+            switch self {
+            case .header(let section, _, _, _): return "h:\(section.id)"
+            case .offlineHint(let sectionID, _): return "hint:\(sectionID)"
+            case .pair(let sectionID, let rowIndex, _, _, _, _): return "p:\(sectionID):\(rowIndex)"
+            }
+        }
     }
 
-    private var totalNodeCount: Int {
-        sections.reduce(0) { $0 + $1.nodes.count }
+    private var loadKey: AppState.AllNodesCacheKey {
+        state.currentAllNodesCacheKey
     }
 
-    private var filteredSections: [NodeSection] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func computeFilteredSections(query: String) -> [NodeSection] {
         guard !query.isEmpty else { return sections }
         return sections.compactMap { section in
             if section.title.localizedCaseInsensitiveContains(query)
@@ -51,44 +56,78 @@ struct AllNodesPage: View {
         }
     }
 
-    private var filteredNodeCount: Int {
-        filteredSections.reduce(0) { $0 + $1.nodes.count }
+    private func buildRows(from displayed: [NodeSection], forceExpanded: Bool) -> [Row] {
+        var rows: [Row] = []
+        for (sectionIndex, section) in displayed.enumerated() {
+            let isExpanded = forceExpanded || !collapsed.contains(section.id)
+            rows.append(.header(section: section, isExpanded: isExpanded, forceExpanded: forceExpanded, isFirst: sectionIndex == 0))
+            guard isExpanded else { continue }
+            if section.nodes.isEmpty {
+                rows.append(.offlineHint(sectionID: section.id, text: section.offlineHint ?? "暂无节点"))
+            } else {
+                let count = section.nodes.count
+                var index = 0
+                while index < count {
+                    let left = section.nodes[index]
+                    let right = (index + 1 < count) ? section.nodes[index + 1] : nil
+                    rows.append(.pair(
+                        sectionID: section.id,
+                        rowIndex: index / 2,
+                        isLive: section.isLive,
+                        providerName: section.providerName,
+                        left: left,
+                        right: right
+                    ))
+                    index += 2
+                }
+            }
+        }
+        return rows
     }
 
     var body: some View {
-        let displayed = filteredSections
-        let hasQuery = !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasQuery = !query.isEmpty
+        let displayed = computeFilteredSections(query: query)
+        let totalCount = sections.reduce(0) { $0 + $1.nodes.count }
+        let filteredCount = hasQuery ? displayed.reduce(0) { $0 + $1.nodes.count } : totalCount
+        let rows = buildRows(from: displayed, forceExpanded: hasQuery)
+
         return VStack(spacing: 0) {
             SubpageHeader(title: "节点列表", back: back) {
-                if loading {
-                    ProgressView().controlSize(.small)
+                ZStack {
+                    if loading {
+                        ProgressView().controlSize(.small)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: loading)
             }
-            if totalNodeCount > 10 || hasQuery {
+            if totalCount > 10 || hasQuery {
                 PanelSearchField(placeholder: "搜索节点、协议或来源", text: $search, accessibilityLabel: "搜索节点")
                     .padding(.horizontal, 14)
                     .padding(.bottom, 8)
             }
             if !sections.isEmpty || error != nil {
-                summaryBar(displayed: displayed, hasQuery: hasQuery)
+                summaryBar(displayedCount: displayed.count, totalCount: totalCount, filteredCount: filteredCount, hasQuery: hasQuery)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
-            contentView(displayed: displayed, hasQuery: hasQuery)
+            contentView(displayedEmpty: displayed.isEmpty, rows: rows)
         }
         .task(id: loadKey) { await load() }
     }
 
     @ViewBuilder
-    private func summaryBar(displayed: [NodeSection], hasQuery: Bool) -> some View {
+    private func summaryBar(displayedCount: Int, totalCount: Int, filteredCount: Int, hasQuery: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(hasQuery
-                     ? "\(filteredNodeCount) / \(totalNodeCount) 个节点"
-                     : "共 \(totalNodeCount) 个节点")
+                     ? "\(filteredCount) / \(totalCount) 个节点"
+                     : "共 \(totalCount) 个节点")
                 if sections.count > 1 {
-                    Text("· \(displayed.count) 个来源")
+                    Text("· \(displayedCount) 个来源")
                 }
                 Spacer()
                 if !state.isRunning && !sections.isEmpty {
@@ -104,16 +143,17 @@ struct AllNodesPage: View {
                         .foregroundStyle(Theme.failure)
                         .lineLimit(2)
                     Spacer(minLength: 4)
-                    Button("重试") { Task { await load() } }
+                    Button("重试") { Task { await load(immediate: true) } }
                         .font(.caption2)
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.toolbarButton)
+                        .toolbarAction(prominent: true)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func contentView(displayed: [NodeSection], hasQuery: Bool) -> some View {
+    private func contentView(displayedEmpty: Bool, rows: [Row]) -> some View {
         if state.coreState == .starting && sections.isEmpty {
             LoadingHint(text: "内核启动中…")
         } else if state.profiles.isEmpty {
@@ -124,14 +164,35 @@ struct AllNodesPage: View {
         } else if sections.isEmpty {
             EmptyHint(text: state.isRunning ? "当前配置中没有节点" : "当前配置中没有可显示的节点\n若使用远程 Provider，请先启动内核")
                 .multilineTextAlignment(.center)
-        } else if displayed.isEmpty {
+        } else if displayedEmpty {
             EmptyHint(text: "没有匹配的节点")
                 .multilineTextAlignment(.center)
         } else {
+            // 单层扁平 LazyVStack：避免 LazyVGrid 嵌套在 LazyVStack 内破坏惰性加载，仅实例化当前视口可见行
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.Space.m) {
-                    ForEach(displayed) { section in
-                        sectionView(section, forceExpanded: hasQuery)
+                LazyVStack(alignment: .leading, spacing: Theme.Space.s) {
+                    ForEach(rows) { row in
+                        switch row {
+                        case .header(let section, let isExpanded, let forceExpanded, let isFirst):
+                            sectionHeader(section, isExpanded: isExpanded, forceExpanded: forceExpanded)
+                                .padding(.top, isFirst ? 0 : Theme.Space.m - Theme.Space.s)
+                        case .offlineHint(_, let text):
+                            Text(text)
+                                .font(.caption)
+                                .foregroundStyle(Theme.inkSecondary)
+                                .padding(.horizontal, 4)
+                                .transition(.opacity)
+                        case .pair(_, _, let isLive, let providerName, let left, let right):
+                            HStack(spacing: Theme.Space.s) {
+                                nodeCell(left, isLive: isLive, providerName: providerName)
+                                if let right {
+                                    nodeCell(right, isLive: isLive, providerName: providerName)
+                                } else {
+                                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                                }
+                            }
+                            .transition(.opacity)
+                        }
                     }
                 }
                 .padding(14)
@@ -139,58 +200,41 @@ struct AllNodesPage: View {
         }
     }
 
-    @ViewBuilder
-    private func sectionView(_ section: NodeSection, forceExpanded: Bool) -> some View {
-        let isExpanded = forceExpanded || !collapsed.contains(section.id)
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            sectionHeader(section, isExpanded: isExpanded, forceExpanded: forceExpanded)
-
-            if isExpanded {
-                if section.nodes.isEmpty {
-                    Text(section.offlineHint ?? "暂无节点")
-                        .font(.caption)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .padding(.horizontal, 4)
-                } else {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s),
-                                        GridItem(.flexible(), spacing: Theme.Space.s)],
-                              spacing: Theme.Space.s) {
-                        ForEach(Array(section.nodes.enumerated()), id: \.offset) { _, node in
-                            NodeCell(
-                                name: node.name,
-                                canTest: section.isLive,
-                                showLatency: section.isLive,
-                                detail: node.udp == true ? "\(node.type) · UDP" : node.type,
-                                delay: section.isLive ? state.delay(of: node.name) : nil,
-                                isTesting: section.isLive && state.testingProxies.contains(node.name),
-                                onTest: {
-                                    guard section.isLive else { return }
-                                    Task { await state.testProxy(node.name, provider: section.providerName) }
-                                },
-                                onCopy: { state.copy(node.name) }
-                            )
-                            .equatable()
-                        }
-                    }
-                }
-            }
-        }
+    private func nodeCell(_ node: ProxyItem, isLive: Bool, providerName: String?) -> some View {
+        NodeCell(
+            name: node.name,
+            canTest: isLive,
+            showLatency: isLive,
+            detail: node.udp == true ? "\(node.type) · UDP" : node.type,
+            delay: isLive ? state.delay(of: node.name) : nil,
+            isTesting: isLive && state.testingProxies.contains(node.name),
+            onTest: {
+                guard isLive else { return }
+                Task { await state.testProxy(node.name, provider: providerName) }
+            },
+            onCopy: { state.copy(node.name) }
+        )
+        .equatable()
     }
 
     private func sectionHeader(_ section: NodeSection, isExpanded: Bool, forceExpanded: Bool) -> some View {
         HStack(spacing: 6) {
             Button {
                 guard !forceExpanded else { return }
-                if collapsed.contains(section.id) {
-                    collapsed.remove(section.id)
-                } else {
-                    collapsed.insert(section.id)
+                withAnimation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state) {
+                    if collapsed.contains(section.id) {
+                        collapsed.remove(section.id)
+                    } else {
+                        collapsed.insert(section.id)
+                    }
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(Theme.inkTertiary)
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                        .animation(reduceMotion ? nil : Theme.Motion.pop, value: isExpanded)
                         .frame(width: 10)
                     Text(section.title)
                         .font(.callout.weight(.semibold))
@@ -212,9 +256,11 @@ struct AllNodesPage: View {
                     }
                     Spacer(minLength: 4)
                 }
+                .padding(.vertical, 2)
                 .contentShape(Rectangle())
+                .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: !forceExpanded)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle(scale: 0.99, pressedOpacity: 0.84))
             .accessibilityAddTraits(.isHeader)
 
             if !section.nodes.isEmpty {
@@ -227,7 +273,7 @@ struct AllNodesPage: View {
                 } label: {
                     TestingLabel(testing: isTesting)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.toolbarButton)
                 .font(.caption)
                 .toolbarAction(prominent: true)
                 .fixedSize()
@@ -271,8 +317,17 @@ struct AllNodesPage: View {
         }
     }
 
-    private func load() async {
-        loading = true
+    private func load(immediate: Bool = false) async {
+        let key = loadKey
+        // 首次进入先让 260ms 推入动画以满帧跑完，再在后台静默拉取最新节点，避免动画中途抢占主线程
+        if !immediate && !hasCompletedFirstLoad {
+            try? await Task.sleep(nanoseconds: 280_000_000)
+            guard !Task.isCancelled else { return }
+        }
+        hasCompletedFirstLoad = true
+
+        let showSpinner = sections.isEmpty || (!seededFromCache && immediate)
+        if showSpinner { loading = true }
         error = nil
         defer { loading = false }
 
@@ -285,13 +340,14 @@ struct AllNodesPage: View {
             do {
                 let (providers, proxies) = try await state.reloadProxiesAndProviders()
                 guard !Task.isCancelled else { return }
-                result.append(contentsOf: ProfileNodes.liveSections(for: selected, providers: providers, proxies: proxies))
-                let loadedNames = Set(providers.map(\.name))
-                let pending = await Task.detached {
-                    ProfileNodes.pendingOfflineProviders(for: selected, loadedProviderNames: loadedNames)
+                let liveAndPending = await Task.detached { () -> [NodeSection] in
+                    let live = ProfileNodes.liveSections(for: selected, providers: providers, proxies: proxies)
+                    let loadedNames = Set(providers.map(\.name))
+                    let pending = ProfileNodes.pendingOfflineProviders(for: selected, loadedProviderNames: loadedNames)
+                    return live + pending
                 }.value
                 guard !Task.isCancelled else { return }
-                result.append(contentsOf: pending)
+                result.append(contentsOf: liveAndPending)
                 liveLoadedProfileID = selected.id
             } catch is CancellationError {
                 return
@@ -301,13 +357,26 @@ struct AllNodesPage: View {
         }
 
         let remaining = ordered.filter { $0.id != liveLoadedProfileID }
-        let offline = await Task.detached {
-            remaining.flatMap { profile in
-                ProfileNodes.offlineSections(for: profile, isActiveProfile: profile.id == selectedID)
-            }
-        }.value
+        if !remaining.isEmpty {
+            let offline = await Task.detached {
+                remaining.flatMap { profile in
+                    ProfileNodes.offlineSections(for: profile, isActiveProfile: profile.id == selectedID)
+                }
+            }.value
+            guard !Task.isCancelled else { return }
+            result.append(contentsOf: offline)
+        }
+
         guard !Task.isCancelled else { return }
-        result.append(contentsOf: offline)
-        sections = result
+        state.storeAllNodeSections(result, for: key)
+        if sections != result {
+            if sections.isEmpty {
+                withAnimation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state) {
+                    sections = result
+                }
+            } else {
+                sections = result
+            }
+        }
     }
 }

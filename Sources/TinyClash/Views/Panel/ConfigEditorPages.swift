@@ -37,6 +37,7 @@ struct RuleEditorPage: View {
     }
 
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var editing: Editing?
     var canEdit = true
     var back: () -> Void
@@ -119,31 +120,37 @@ struct RuleEditorPage: View {
     }
 
     var body: some View {
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         VStack(spacing: 0) {
             SubpageHeader(title: editing == nil ? "添加规则" : "编辑规则", back: back) {
-                if saving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    HStack(spacing: 10) {
-                        if editing != nil {
-                            Button(role: .destructive) {
-                                guard let editing else { return }
-                                state.confirm("删除这条规则？", message: "\(editing.original)\n会从当前配置的 YAML 中删除。") {
-                                    delete(editing.target)
-                                }
-                            } label: { Image(systemName: "trash") }
-                                .buttonStyle(.borderless)
-                                .help("从配置中删除规则")
-                                .accessibilityLabel("删除规则")
-                                .disabled(!canEdit)
+                ZStack {
+                    if saving {
+                        ProgressView().controlSize(.small)
+                            .transition(slotTransition)
+                    } else {
+                        HStack(spacing: 10) {
+                            if editing != nil {
+                                Button(role: .destructive) {
+                                    guard let editing else { return }
+                                    state.confirm("删除这条规则？", message: "\(editing.original)\n会从当前配置的 YAML 中删除。") {
+                                        delete(editing.target)
+                                    }
+                                } label: { Image(systemName: "trash") }
+                                    .buttonStyle(IconActionStyle(hoverTint: Theme.failure))
+                                    .help("从配置中删除规则")
+                                    .accessibilityLabel("删除规则")
+                                    .disabled(!canEdit)
+                            }
+                            Button(editing == nil ? "添加" : "保存") { save() }
+                                .buttonStyle(.toolbarButton)
+                                .toolbarAction(prominent: true)
+                                .keyboardShortcut(.defaultAction)
+                                .disabled(!isValid || !canEdit || rule == editing?.original)
                         }
-                        Button(editing == nil ? "添加" : "保存") { save() }
-                            .buttonStyle(.borderless)
-                            .toolbarAction(prominent: true)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(!isValid || !canEdit || rule == editing?.original)
+                        .transition(slotTransition)
                     }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: saving)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
@@ -204,12 +211,16 @@ struct RuleEditorPage: View {
                     .padding(.horizontal, 2)
                     if let error {
                         Text(error).font(.caption).foregroundStyle(Theme.failure).textSelection(.enabled).padding(.horizontal, 4)
+                            .transition(.opacity)
                     }
                     if type.name == "RULE-SET", ruleProviderNames.contains(payload) {
                         RuleSetContentsSection(name: payload)
+                            .transition(.opacity)
                     }
                 }
                 .padding(14)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: type)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: error != nil)
             }
         }
         .disabled(saving)
@@ -270,6 +281,7 @@ struct GroupEditorPage: View {
     ]
 
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 编辑模式下为配置文件中的原始定义；名称不可修改，避免规则与其他分组的引用失效
     var original: CustomGroup?
     var canEdit = true
@@ -322,31 +334,37 @@ struct GroupEditorPage: View {
     }
 
     var body: some View {
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         VStack(spacing: 0) {
             SubpageHeader(title: original == nil ? "添加策略组" : "编辑策略组", back: back) {
-                if saving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    HStack(spacing: 10) {
-                        if let original {
-                            Button(role: .destructive) {
-                                state.confirm("删除策略组「\(original.name)」？",
-                                              message: "会从当前配置的 YAML 中删除该策略组；仍被规则或其他策略组引用时不会删除。") {
-                                    delete(original.name)
-                                }
-                            } label: { Image(systemName: "trash") }
-                                .buttonStyle(.borderless)
-                                .help("从配置中删除策略组")
-                                .accessibilityLabel("删除策略组")
-                                .disabled(!canEdit)
+                ZStack {
+                    if saving {
+                        ProgressView().controlSize(.small)
+                            .transition(slotTransition)
+                    } else {
+                        HStack(spacing: 10) {
+                            if let original {
+                                Button(role: .destructive) {
+                                    state.confirm("删除策略组「\(original.name)」？",
+                                                  message: "会从当前配置的 YAML 中删除该策略组；仍被规则或其他策略组引用时不会删除。") {
+                                        delete(original.name)
+                                    }
+                                } label: { Image(systemName: "trash") }
+                                    .buttonStyle(IconActionStyle(hoverTint: Theme.failure))
+                                    .help("从配置中删除策略组")
+                                    .accessibilityLabel("删除策略组")
+                                    .disabled(!canEdit)
+                            }
+                            Button(original == nil ? "添加" : "保存") { save() }
+                                .buttonStyle(.toolbarButton)
+                                .toolbarAction(prominent: true)
+                                .keyboardShortcut(.defaultAction)
+                                .disabled(validationMessage != nil || !canEdit || group == original)
                         }
-                        Button(original == nil ? "添加" : "保存") { save() }
-                            .buttonStyle(.borderless)
-                            .toolbarAction(prominent: true)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(validationMessage != nil || !canEdit || group == original)
+                        .transition(slotTransition)
                     }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: saving)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
@@ -408,16 +426,20 @@ struct GroupEditorPage: View {
                                 .toggleStyle(.checkbox)
                                 .padding(.horizontal, 12)
                                 .frame(height: 30)
+                                .hoverHighlight(cornerRadius: 0)
                             }
                         }
                     }
                     if let msg = error ?? validationMessage {
                         Text(msg).font(.caption).foregroundStyle(error != nil ? Theme.failure : Theme.inkSecondary)
                             .textSelection(.enabled).padding(.horizontal, 4)
+                            .transition(.opacity)
                     }
                     ConfigWriteNotice(placement: original == nil ? "策略组追加到 proxy-groups 末尾。" : "保存后原位替换该策略组，未在此显示的字段（如 use、lazy）保持不变。")
                 }
                 .padding(14)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: group.isAutoTest)
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: error)
             }
         }
         .disabled(saving)

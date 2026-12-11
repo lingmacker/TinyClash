@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HomeTab: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // 面板高度固定：放得下时不套滚动视图，流量图吸收剩余空间，正好撑满且没有滚动条；
@@ -28,6 +29,7 @@ struct HomeTab: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .frame(maxHeight: .infinity, alignment: .top)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: state.profiles.isEmpty)
     }
 
     // MARK: - 主开关与路由走廊
@@ -63,19 +65,25 @@ struct HomeTab: View {
             }
 
             ModePicker(selection: state.currentMode, enabled: state.isRunning) { mode in
-                Task { await state.setMode(mode) }
+                await state.setMode(mode)
             }
 
-            switch state.coreState {
-            case .running:
-                route
-            case .starting, .stopped:
-                if state.displayedRoute != nil {
-                    routeCorridorPlate(clickable: false)
+            Group {
+                switch state.coreState {
+                case .running:
+                    route
+                        .transition(.opacity)
+                case .starting, .stopped:
+                    if state.displayedRoute != nil {
+                        routeCorridorPlate(clickable: false)
+                            .transition(.opacity)
+                    }
+                case .failed(let msg):
+                    notice(msg, action: ("重启内核", { Task { await state.restartCore() } }), isError: true)
+                        .transition(reduceMotion ? .opacity : .offset(y: -4).combined(with: .opacity))
                 }
-            case .failed(let msg):
-                notice(msg, action: ("重启内核", { Task { await state.restartCore() } }), isError: true)
             }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: state.coreState)
         }
     }
 
@@ -100,9 +108,7 @@ struct HomeTab: View {
         return HStack(spacing: Theme.Space.s) {
             RouteRibbon(compact: true)
             if clickable {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(Theme.inkTertiary)
+                DrillChevron()
             }
         }
         .padding(.horizontal, 10)
@@ -165,6 +171,7 @@ struct HomeTab: View {
 /// 流量面板单独成视图：每秒更新的速度、连接数和内存只让这一块重算
 private struct TrafficPanel: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
@@ -204,6 +211,7 @@ private struct TrafficPanel: View {
                 .foregroundStyle(Theme.inkPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
+                .contentTransition(reduceMotion ? .identity : .numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -254,18 +262,25 @@ private struct TopProcessesPanel: View {
                 .fill(Theme.panelBorder)
                 .frame(height: 0.5)
 
-            if !state.isRunning {
-                emptyPlaceholder("内核未运行", icon: "pause.circle")
-            } else if items.isEmpty {
-                emptyPlaceholder("暂无活跃流量", icon: "arrow.up.arrow.down")
-            } else {
-                VStack(alignment: .leading, spacing: rowSpacing) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        row(item: item, rank: index, share: CGFloat(item.totalSpeed) / CGFloat(maxSpeed))
+            ZStack(alignment: .top) {
+                if !state.isRunning {
+                    emptyPlaceholder("内核未运行", icon: "pause.circle")
+                        .transition(.opacity)
+                } else if items.isEmpty {
+                    emptyPlaceholder("暂无活跃流量", icon: "arrow.up.arrow.down")
+                        .transition(.opacity)
+                } else {
+                    VStack(alignment: .leading, spacing: rowSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            row(item: item, rank: index, share: CGFloat(item.totalSpeed) / CGFloat(maxSpeed))
+                        }
                     }
+                    .frame(height: listHeight, alignment: .top)
+                    .transition(.opacity)
                 }
-                .frame(height: listHeight, alignment: .top)
             }
+            .frame(height: listHeight, alignment: .top)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: !state.isRunning || items.isEmpty)
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
@@ -316,7 +331,7 @@ private struct TopProcessesPanel: View {
                     .fill(gaugeTint.opacity(colorScheme == .dark ? 0.58 : 0.48))
                     .frame(width: geo.size.width * clampedShare, height: 1.5)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: clampedShare)
+                    .animation(reduceMotion ? nil : Theme.Motion.state, value: clampedShare)
             }
             .allowsHitTesting(false)
         }
@@ -341,7 +356,7 @@ private struct TopProcessesPanel: View {
             .foregroundStyle(value > 0 ? Theme.inkPrimary : Theme.inkTertiary)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
-            .contentTransition(.numericText())
+            .contentTransition(reduceMotion ? .identity : .numericText())
             .frame(width: speedColumnWidth, alignment: .trailing)
     }
 
@@ -376,23 +391,36 @@ private struct ProcessRowIcon: View {
     }
 }
 
-/// 三段模式滑轨：凹槽底 + 精密 589 nm 钠金描边选中块，阻尼滑动无夸张拉伸
+/// 三段模式滑轨：凹槽底 + 精密 589 nm 钠金描边选中块，点击即时乐观阻尼滑动并在异步失败时平滑回退
 private struct ModePicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
     var selection: ProxyMode
     var enabled: Bool
-    var onSelect: (ProxyMode) -> Void
+    var onSelect: (ProxyMode) async -> Void
+    @State private var pending: (token: UUID, mode: ProxyMode)?
+
+    private var displayedSelection: ProxyMode {
+        pending?.mode ?? selection
+    }
 
     var body: some View {
+        let active = displayedSelection
         let outerShape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
         let innerShape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         HStack(spacing: 2.5) {
             ForEach(ProxyMode.allCases) { mode in
-                let selected = mode == selection
+                let selected = mode == active
                 Button {
-                    guard !selected else { return }
-                    onSelect(mode)
+                    guard mode != active else { return }
+                    let token = UUID()
+                    pending = (token, mode)
+                    Task {
+                        await onSelect(mode)
+                        if pending?.token == token {
+                            pending = nil
+                        }
+                    }
                 } label: {
                     Text(mode.title)
                         .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
@@ -402,11 +430,11 @@ private struct ModePicker: View {
                         )
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .matchedGeometryEffect(id: mode, in: namespace)
                         .contentShape(innerShape)
-                        .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: enabled && !selected)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(PressableStyle(scale: 0.97, pressedOpacity: 0.88))
+                .matchedGeometryEffect(id: mode, in: namespace)
+                .hoverHighlight(cornerRadius: Theme.Radius.chip, enabled: enabled && !selected)
                 .accessibilityLabel(mode.title)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
@@ -415,14 +443,16 @@ private struct ModePicker: View {
             innerShape
                 .fill(enabled ? Theme.selectedSurface : Theme.panel)
                 .overlay(innerShape.strokeBorder(enabled ? Theme.accent.opacity(0.45) : Theme.panelBorder, lineWidth: enabled ? 0.75 : 0.5))
-                .matchedGeometryEffect(id: selection, in: namespace, isSource: false)
+                .matchedGeometryEffect(id: active, in: namespace, isSource: false)
                 .allowsHitTesting(false)
         }
         .padding(2.5)
         .background(Theme.inset, in: outerShape)
         .overlay(outerShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
-        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86), value: selection)
+        .animation(reduceMotion ? nil : Theme.Motion.springRail, value: active)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: enabled)
         .disabled(!enabled)
+        .onChange(of: enabled) { if !enabled { pending = nil } }
     }
 }
 

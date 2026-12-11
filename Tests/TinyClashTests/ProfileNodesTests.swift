@@ -197,4 +197,31 @@ struct ProfileNodesTests {
         #expect(resolved.subscriptions[1].subscription.total == 1000)
         #expect(resolved.missingHTTP.map(\.name) == ["c3"])
     }
+
+    @Test func nodeSectionsAndCacheKeySupportEqualityForNoOpRefreshSkips() {
+        let id = UUID()
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let s1 = NodeSection(
+            id: "\(id.uuidString):profile",
+            profileID: id,
+            profileName: "主配置",
+            source: .profile(name: "主配置", kind: .remote),
+            nodes: [ProxyItem(name: "HK-1", type: "Trojan", udp: true)],
+            isActiveProfile: true,
+            isLive: true,
+            offlineHint: nil
+        )
+        let s2 = s1
+        #expect(s1 == s2)
+
+        let k1 = AppState.AllNodesCacheKey(
+            running: true, profileID: id, port: 7890, revision: 1,
+            profileIDs: [id], profileUpdatedAts: [date]
+        )
+        let k2 = AppState.AllNodesCacheKey(
+            running: true, profileID: id, port: 7890, revision: 2,
+            profileIDs: [id], profileUpdatedAts: [date]
+        )
+        #expect(k1 != k2)
+    }
 }

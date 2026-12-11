@@ -19,6 +19,42 @@ enum Theme {
         static let l: CGFloat = 16
     }
 
+    /// 轻快克制的弹簧动效体系：响应敏捷（200–260ms）、无冗余晃动，按交互语义区分节奏
+    enum Motion {
+        /// 按压瞬时反馈（70 ms）
+        static let pressIn: Animation = .easeOut(duration: 0.07)
+        /// 松手轻快回位（无橡皮筋晃动）
+        static let pressOut: Animation = .spring(response: 0.20, dampingFraction: 0.80)
+        /// 悬停指向反馈
+        static let hover: Animation = .easeOut(duration: 0.12)
+        /// 钻入箭头轻探
+        static let chevronHover: Animation = .spring(response: 0.22, dampingFraction: 0.80)
+        /// 常规状态点亮 / 选中切换 / 表单展开
+        static let state: Animation = .spring(response: 0.24, dampingFraction: 0.84)
+        /// 小标记利落浮现（发射线、对勾、加载切换）
+        static let pop: Animation = .spring(response: 0.24, dampingFraction: 0.76)
+        /// 退场 / 收起（更快收束）
+        static let exit: Animation = .easeOut(duration: 0.16)
+        /// 主标签切换（极轻快）
+        static let tabSwitch: Animation = .spring(response: 0.24, dampingFraction: 0.88)
+        /// 详情页水平推入 / 返回
+        static let push: Animation = .spring(response: 0.26, dampingFraction: 0.88)
+        static let popBack: Animation = .spring(response: 0.22, dampingFraction: 0.90)
+        /// 表单 / 工具子页面自下轻浮 / 收回
+        static let sheetIn: Animation = .spring(response: 0.26, dampingFraction: 0.86)
+        static let sheetOut: Animation = .spring(response: 0.20, dampingFraction: 0.92)
+        /// 589 nm 校准滑轨与分段滑块（利落磁吸）
+        static let springRail: Animation = .spring(response: 0.25, dampingFraction: 0.82)
+        /// 设置页机械开关滑块（清脆跟手）
+        static let switchSpring: Animation = .spring(response: 0.22, dampingFraction: 0.78)
+        /// 列表排序重排
+        static let reorder: Animation = .spring(response: 0.28, dampingFraction: 0.84)
+        /// 浮层弹窗 / Toast 轻落位
+        static let overlayIn: Animation = .spring(response: 0.24, dampingFraction: 0.82)
+        /// 减少动态效果时的柔和透明度过渡
+        static let reduceFade: Animation = .easeOut(duration: 0.12)
+    }
+
     private static func adaptive(dark dr: CGFloat, _ dg: CGFloat, _ db: CGFloat,
                                  light lr: CGFloat, _ lg: CGFloat, _ lb: CGFloat) -> Color {
         Color(nsColor: NSColor(name: nil) { a in
@@ -222,23 +258,27 @@ private extension NSAppearance {
 
 /// 光谱发射线原子记号：单线或 589 nm 双钠线（不贴外边框，内嵌于校准基线）
 struct EmissionBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var color: Color
     var doubled: Bool = false
     var height: CGFloat = 14
     var active: Bool = true
 
     var body: some View {
+        let inactiveHeight = max(6, height * 0.48)
         HStack(spacing: 1.5) {
             RoundedRectangle(cornerRadius: 0.75, style: .continuous)
                 .fill(active ? color : Theme.inkTertiary.opacity(0.32))
-                .frame(width: 1.5, height: active ? height : max(6, height * 0.48))
+                .frame(width: 1.5, height: active ? height : inactiveHeight)
             if doubled {
                 RoundedRectangle(cornerRadius: 0.75, style: .continuous)
                     .fill(active ? color.opacity(0.82) : Theme.inkTertiary.opacity(0.20))
-                    .frame(width: 1.5, height: active ? height : max(6, height * 0.48))
+                    .frame(width: 1.5, height: active ? height : inactiveHeight)
             }
         }
         .frame(height: height, alignment: .center)
+        .animation(reduceMotion ? nil : Theme.Motion.pop, value: active)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: color)
         .accessibilityHidden(true)
     }
 }
@@ -293,6 +333,18 @@ extension View {
     }
 }
 
+private struct ControlHoveredKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// 父级控件当前是否处于有效悬停状态，供内部微动效（如钻入箭头轻移）协同响应
+    var isControlHovered: Bool {
+        get { self[ControlHoveredKey.self] }
+        set { self[ControlHoveredKey.self] = newValue }
+    }
+}
+
 struct HoverHighlight: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
@@ -301,57 +353,159 @@ struct HoverHighlight: ViewModifier {
     @State private var hovering = false
 
     func body(content: Content) -> some View {
+        let active = hovering && isEnabled && enabled
         content
+            .environment(\.isControlHovered, active)
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Theme.inkPrimary.opacity(hovering && isEnabled && enabled ? 0.045 : 0))
+                    .fill(Theme.inkPrimary.opacity(active ? 0.045 : 0))
                     .allowsHitTesting(false)
             )
             .onHover { hovering = $0 }
             .onDisappear { hovering = false }
             .onChange(of: isEnabled) { if !isEnabled { hovering = false } }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+            .animation(reduceMotion ? nil : Theme.Motion.hover, value: active)
     }
 }
 
-/// 精密阻尼按压反馈（零弹性晃动，忠于光学仪器阻尼手感）
+/// 轻快按压反馈：按下即刻响应，松手利落回位
 struct PressableStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var scale: CGFloat = 0.98
+    var pressedOpacity: Double = 0.86
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
+            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .animation(
+                reduceMotion ? nil : (configuration.isPressed ? Theme.Motion.pressIn : Theme.Motion.pressOut),
+                value: configuration.isPressed
+            )
+    }
+}
+
+/// 工具栏 / 子页面顶栏无边框按钮按压风格：轻快微沉、不改变布局尺寸
+struct ToolbarButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.84 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.76 : 1)
+            .animation(
+                reduceMotion ? nil : (configuration.isPressed ? Theme.Motion.pressIn : Theme.Motion.pressOut),
+                value: configuration.isPressed
+            )
     }
 }
 
-/// 设置页精密开关：589 nm 钠金轨道 + 高对比机械滑块，不随非激活窗口变灰
-struct SettingsSwitchStyle: ToggleStyle {
+extension ButtonStyle where Self == ToolbarButtonStyle {
+    static var toolbarButton: ToolbarButtonStyle { ToolbarButtonStyle() }
+}
+
+/// 紧凑图标按钮悬停 + 按压反馈（刷新、关闭、更多操作等），不缩放抖动图标
+struct IconActionStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+    var hoverTint: Color = Theme.inkPrimary
+    var activeTint: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
-        let on = configuration.isOn
+        let activeHover = hovering && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        configuration.label
+            .foregroundStyle(
+                !isEnabled ? AnyShapeStyle(Theme.inkTertiary.opacity(0.55))
+                : activeHover ? AnyShapeStyle(activeTint ?? hoverTint)
+                : AnyShapeStyle(Theme.inkSecondary)
+            )
+            .background {
+                shape
+                    .fill(hoverTint.opacity(activeHover ? 0.09 : 0))
+                    .padding(-3)
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
+            .opacity(configuration.isPressed ? 0.76 : 1)
+            .onHover { hovering = $0 }
+            .onDisappear { hovering = false }
+            .onChange(of: isEnabled) { if !isEnabled { hovering = false } }
+            .animation(reduceMotion ? nil : Theme.Motion.hover, value: activeHover)
+            .animation(
+                reduceMotion ? nil : (configuration.isPressed ? Theme.Motion.pressIn : Theme.Motion.pressOut),
+                value: configuration.isPressed
+            )
+    }
+}
+
+extension ButtonStyle where Self == IconActionStyle {
+    static var iconAction: IconActionStyle { IconActionStyle() }
+}
+
+/// 设置页精密开关：589 nm 钠金轨道 + 高对比机械滑块，轻快利落，不随非激活窗口变灰
+struct SettingsSwitchStyle: ToggleStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            EmptyView()
+        }
+        .buttonStyle(SettingsSwitchButtonStyle(isOn: configuration.isOn))
+        .disabled(!isEnabled)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
+    }
+}
+
+private struct SettingsSwitchButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+    var isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed && isEnabled
+        let hovered = hovering && isEnabled
         let trackShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
         let knobShape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+        let knobWidth: CGFloat = (pressed && !reduceMotion) ? 13.5 : 12
+
         trackShape
-            .fill(on ? Theme.settingsControlTint : Theme.settingsSwitchOffTrack)
-            .overlay(trackShape.strokeBorder(on ? Theme.accent.opacity(0.35) : Theme.panelBorder, lineWidth: 0.5))
+            .fill(isOn ? Theme.settingsControlTint : Theme.settingsSwitchOffTrack)
+            .overlay(
+                trackShape.fill(Theme.inkPrimary.opacity(hovered && !isOn ? 0.04 : 0))
+            )
+            .overlay(
+                trackShape.strokeBorder(
+                    isOn
+                        ? Theme.accent.opacity(hovered ? 0.58 : 0.35)
+                        : (hovered ? Theme.strongBorder : Theme.panelBorder),
+                    lineWidth: 0.5
+                )
+            )
             .frame(width: 32, height: 18)
-            .overlay(alignment: on ? .trailing : .leading) {
+            .overlay(alignment: isOn ? .trailing : .leading) {
                 knobShape
-                    .fill(on ? Theme.switchKnobOn : Theme.switchKnobOff)
-                    .frame(width: 12, height: 12)
+                    .fill(isOn ? Theme.switchKnobOn : Theme.switchKnobOff)
+                    .frame(width: knobWidth, height: 12)
                     .padding(3)
             }
             .contentShape(trackShape)
             .opacity(isEnabled ? 1 : 0.42)
-            .onTapGesture { if isEnabled { configuration.isOn.toggle() } }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: on)
-            .accessibilityRepresentation {
-                Toggle(isOn: configuration.$isOn) { configuration.label }
-            }
+            .onHover { hovering = $0 }
+            .onDisappear { hovering = false }
+            .onChange(of: isEnabled) { if !isEnabled { hovering = false } }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.switchSpring, value: isOn)
+            .animation(
+                reduceMotion ? nil : (pressed ? Theme.Motion.pressIn : Theme.Motion.pressOut),
+                value: pressed
+            )
+            .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovered)
     }
 }
 
@@ -359,35 +513,71 @@ extension ToggleStyle where Self == SettingsSwitchStyle {
     static var settingsSwitch: SettingsSwitchStyle { SettingsSwitchStyle() }
 }
 
-/// 设置页行内操作按钮：钠金微洗底 + 0.75pt 校准框线 + 高对比钠金字
+/// 设置页行内操作按钮：钠金微洗底 + 0.75pt 校准框线 + 悬停微提亮 + 轻快回位
 struct SettingsActionStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let hovered = hovering && isEnabled
+        let pressed = configuration.isPressed && isEnabled
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         configuration.label
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(isEnabled ? AnyShapeStyle(Theme.settingsActionForeground) : AnyShapeStyle(Theme.inkTertiary))
+            .foregroundStyle(
+                !isEnabled ? AnyShapeStyle(Theme.inkTertiary)
+                : hovered ? AnyShapeStyle(Theme.toolbarHoverForeground)
+                : AnyShapeStyle(Theme.settingsActionForeground)
+            )
             .padding(.horizontal, 9)
             .padding(.vertical, 3.5)
             .background(
                 shape.fill(isEnabled ? AnyShapeStyle(Theme.controlFill) : AnyShapeStyle(Theme.inset))
                     .overlay(
-                        shape.fill(Theme.accent.opacity(isEnabled && configuration.isPressed ? 0.14 : 0))
+                        shape.fill(Theme.accent.opacity(pressed ? 0.14 : (hovered ? 0.07 : 0)))
                     )
                     .overlay(
-                        shape.strokeBorder(isEnabled ? Theme.accent.opacity(0.42) : Theme.panelBorder, lineWidth: 0.75)
+                        shape.strokeBorder(
+                            !isEnabled ? Theme.panelBorder
+                            : hovered ? Theme.accent.opacity(0.65)
+                            : Theme.accent.opacity(0.42),
+                            lineWidth: 0.75
+                        )
                     )
             )
             .contentShape(shape)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: configuration.isPressed)
+            .scaleEffect(pressed && !reduceMotion ? 0.965 : 1)
+            .onHover { hovering = $0 }
+            .onDisappear { hovering = false }
+            .onChange(of: isEnabled) { if !isEnabled { hovering = false } }
+            .animation(
+                reduceMotion ? nil : (pressed ? Theme.Motion.pressIn : Theme.Motion.pressOut),
+                value: pressed
+            )
+            .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovered)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.hover, value: isEnabled)
     }
 }
 
 extension ButtonStyle where Self == SettingsActionStyle {
     static var settingsAction: SettingsActionStyle { SettingsActionStyle() }
+}
+
+/// 紧凑图文标签：收紧 macOS 默认 Label 图标与文字之间偏宽的间距，让工具栏按钮图文聚拢成一体
+struct CompactLabelStyle: LabelStyle {
+    var spacing: CGFloat = 3.5
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: spacing) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == CompactLabelStyle {
+    static var compact: CompactLabelStyle { CompactLabelStyle() }
 }
 
 struct ToolbarActionStyle: ViewModifier {
@@ -397,17 +587,27 @@ struct ToolbarActionStyle: ViewModifier {
     var prominent: Bool
 
     func body(content: Content) -> some View {
+        let activeHover = hovering && isEnabled
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         content
-            .labelStyle(.titleAndIcon)
+            .labelStyle(.compact)
+            .environment(\.isControlHovered, activeHover)
             .foregroundStyle(!isEnabled ? AnyShapeStyle(Theme.inkTertiary)
-                             : hovering ? AnyShapeStyle(Theme.toolbarHoverForeground)
+                             : activeHover ? AnyShapeStyle(Theme.toolbarHoverForeground)
                              : prominent ? AnyShapeStyle(Theme.accentForeground) : AnyShapeStyle(Theme.inkPrimary))
+            .background {
+                shape
+                    .fill((prominent ? Theme.accent : Theme.inkPrimary).opacity(activeHover ? (prominent ? 0.10 : 0.055) : 0))
+                    .padding(.horizontal, -5)
+                    .padding(.vertical, -3)
+                    .allowsHitTesting(false)
+            }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
             .onDisappear { hovering = false }
             .onChange(of: isEnabled) { if !isEnabled { hovering = false } }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isEnabled)
+            .animation(reduceMotion ? nil : Theme.Motion.hover, value: activeHover)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.hover, value: isEnabled)
     }
 }
 
@@ -451,36 +651,43 @@ struct Tag: View {
 
 /// 延迟读数：精密方形光谱记号 + 紧凑等宽数字与单位
 struct LatencyLabel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var ms: Int?
     var size: CGFloat = 10.5
     var weight: Font.Weight = .medium
     var placeholder: String? = nil
 
     var body: some View {
-        if let ms {
-            HStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(Theme.latencyDot(ms))
-                    .frame(width: 4.5, height: 4.5)
-                if ms > 0 {
-                    HStack(alignment: .firstTextBaseline, spacing: 1.5) {
-                        Text("\(ms)")
-                            .font(Theme.numeral(size, weight: weight))
-                        Text("ms")
-                            .font(.system(size: max(9, size - 1), weight: weight))
-                    }
-                    .foregroundStyle(Theme.latency(ms))
-                } else {
-                    Text("超时")
-                        .font(.system(size: size, weight: weight))
+        Group {
+            if let ms {
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 1, style: .continuous)
+                        .fill(Theme.latencyDot(ms))
+                        .frame(width: 4.5, height: 4.5)
+                    if ms > 0 {
+                        HStack(alignment: .firstTextBaseline, spacing: 1.5) {
+                            Text("\(ms)")
+                                .font(Theme.numeral(size, weight: weight))
+                                .contentTransition(reduceMotion ? .identity : .numericText())
+                            Text("ms")
+                                .font(.system(size: max(9, size - 1), weight: weight))
+                        }
                         .foregroundStyle(Theme.latency(ms))
+                    } else {
+                        Text("超时")
+                            .font(.system(size: size, weight: weight))
+                            .foregroundStyle(Theme.latency(ms))
+                    }
                 }
+                .fixedSize()
+                .transition(.opacity)
+            } else if let placeholder {
+                Text(placeholder)
+                    .font(.system(size: size, weight: weight))
+                    .foregroundStyle(Theme.inkTertiary)
+                    .transition(.opacity)
             }
-            .fixedSize()
-        } else if let placeholder {
-            Text(placeholder)
-                .font(.system(size: size, weight: weight))
-                .foregroundStyle(Theme.inkTertiary)
         }
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: ms)
     }
 }

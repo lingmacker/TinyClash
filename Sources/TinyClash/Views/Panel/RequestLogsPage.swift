@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RequestLogsPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var back: () -> Void
     @State private var search = ""
     @State private var selectedID: String?
@@ -16,17 +17,19 @@ struct RequestLogsPage: View {
     }
 
     var body: some View {
-        if let selectedID {
-            if let entry = state.requestLog.entries.first(where: { $0.id == selectedID }) {
-                RequestLogDetailPage(entry: entry, isLive: isLive) { self.selectedID = nil }
-            } else {
-                VStack(spacing: 0) {
-                    SubpageHeader(title: "请求详情", back: { self.selectedID = nil })
-                    EmptyHint(text: "这条记录已被清空或超出保留数量")
+        SubpageOverlayContainer(routeID: selectedID, isShowingSubpage: selectedID != nil) {
+            logList
+        } subpage: {
+            if let selectedID {
+                if let entry = state.requestLog.entries.first(where: { $0.id == selectedID }) {
+                    RequestLogDetailPage(entry: entry, isLive: isLive) { self.selectedID = nil }
+                } else {
+                    VStack(spacing: 0) {
+                        SubpageHeader(title: "请求详情", back: { self.selectedID = nil })
+                        EmptyHint(text: "这条记录已被清空或超出保留数量")
+                    }
                 }
             }
-        } else {
-            logList
         }
     }
 
@@ -36,7 +39,7 @@ struct RequestLogsPage: View {
         return VStack(spacing: 0) {
             SubpageHeader(title: "请求日志", back: back) {
                 Button("清空") { state.clearRequestLog() }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.toolbarButton)
                     .toolbarAction(prominent: true)
                     .disabled(state.requestLog.entries.isEmpty)
                     .help("只清空内存中的日志，不断开连接；已有活跃连接不会被重复加入")
@@ -63,33 +66,38 @@ struct RequestLogsPage: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
-            if entries.isEmpty {
-                emptyState
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: Theme.Space.s) {
-                        ForEach(entries) { entry in
-                            Button { selectedID = entry.id } label: {
-                                RequestLogCard(entry: entry, isLive: isLive)
-                                    .hoverHighlight(cornerRadius: Theme.Radius.tile)
-                            }
-                            .buttonStyle(PressableStyle())
-                            .contextMenu {
-                                Button("复制目标地址") { copy(entry.connection.metadata.displayHost) }
-                                Button("复制策略链") { copy(entry.route.joined(separator: " → ")) }
-                                    .disabled(entry.route.isEmpty)
-                                if entry.isActive && isLive {
-                                    Divider()
-                                    Button("断开连接", role: .destructive) {
-                                        Task { await state.closeConnection(entry.id) }
+            ZStack {
+                if entries.isEmpty {
+                    emptyState
+                        .transition(.opacity)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: Theme.Space.s) {
+                            ForEach(entries) { entry in
+                                Button { selectedID = entry.id } label: {
+                                    RequestLogCard(entry: entry, isLive: isLive)
+                                        .hoverHighlight(cornerRadius: Theme.Radius.tile)
+                                }
+                                .buttonStyle(PressableStyle())
+                                .contextMenu {
+                                    Button("复制目标地址") { copy(entry.connection.metadata.displayHost) }
+                                    Button("复制策略链") { copy(entry.route.joined(separator: " → ")) }
+                                        .disabled(entry.route.isEmpty)
+                                    if entry.isActive && isLive {
+                                        Divider()
+                                        Button("断开连接", role: .destructive) {
+                                            Task { await state.closeConnection(entry.id) }
+                                        }
                                     }
                                 }
                             }
                         }
+                        .padding(14)
                     }
-                    .padding(14)
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: entries.isEmpty)
         }
     }
 
@@ -110,6 +118,7 @@ struct RequestLogsPage: View {
 }
 
 private struct RequestLogCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var entry: RequestLogEntry
     var isLive: Bool
 
@@ -136,8 +145,7 @@ private struct RequestLogCard: View {
                     .foregroundStyle(Theme.inkPrimary)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.inkTertiary)
+                DrillChevron()
             }
             HStack(spacing: 6) {
                 Tag(text: entry.connection.metadata.network.uppercased(),
@@ -166,7 +174,9 @@ private struct RequestLogCard: View {
                     Text(statusText)
                         .font(.caption2.weight(entry.isActive ? .medium : .regular))
                         .foregroundStyle(statusColor)
+                        .contentTransition(.opacity)
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: "\(entry.isActive)-\(isLive)")
                 Spacer(minLength: 4)
                 Text(entry.matchedRule)
                     .font(.caption2.weight(.medium))
@@ -185,6 +195,8 @@ private struct RequestLogCard: View {
 
 private struct RequestLogDetailPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hoveringDisconnect = false
     var entry: RequestLogEntry
     var isLive: Bool
     var back: () -> Void
@@ -204,17 +216,36 @@ private struct RequestLogDetailPage: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let canDisconnect = entry.isActive && isLive
+        let statusKey = "\(entry.isActive)-\(isLive)"
+        return VStack(spacing: 0) {
             SubpageHeader(title: "请求详情", back: back) {
-                if entry.isActive && isLive {
-                    Button(role: .destructive) {
-                        Task { await state.closeConnection(entry.id) }
-                    } label: {
-                        Text("断开连接").foregroundStyle(Theme.failure)
+                ZStack {
+                    if canDisconnect {
+                        let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+                        Button(role: .destructive) {
+                            Task { await state.closeConnection(entry.id) }
+                        } label: {
+                            Text("断开连接")
+                                .foregroundStyle(Theme.failure)
+                                .background {
+                                    shape
+                                        .fill(Theme.failure.opacity(hoveringDisconnect ? 0.12 : 0))
+                                        .padding(.horizontal, -5)
+                                        .padding(.vertical, -3)
+                                        .allowsHitTesting(false)
+                                }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.toolbarButton)
+                        .onHover { hoveringDisconnect = $0 }
+                        .onDisappear { hoveringDisconnect = false }
+                        .animation(reduceMotion ? nil : Theme.Motion.hover, value: hoveringDisconnect)
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.86).combined(with: .opacity))
+                        .help("断开此连接")
                     }
-                    .buttonStyle(.borderless)
-                    .help("断开此连接")
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.exit, value: canDisconnect)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             ScrollView {
@@ -258,7 +289,9 @@ private struct RequestLogDetailPage: View {
                                 Text(statusText)
                                     .font(.caption.weight(entry.isActive ? .medium : .regular))
                                     .foregroundStyle(statusColor)
+                                    .contentTransition(.opacity)
                             }
+                            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: statusKey)
                         }
                     }
                     PanelSection(title: "采样信息", footer: "结束时间为首次采样发现连接不再活跃的时间，流量为最后一次观测值。") {

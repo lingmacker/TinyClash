@@ -18,7 +18,25 @@ struct RulesTab: View {
 
     private enum Route {
         case list, add, addProvider, edit(RuleEditorPage.Editing), reorder([ConfigOverlay.EditableRule]), providers
+
+        enum ID: Equatable { case list, add, addProvider, edit(String), reorder, providers }
+
+        var id: ID {
+            switch self {
+            case .list: return .list
+            case .add: return .add
+            case .addProvider: return .addProvider
+            case .edit(let editing): return .edit(editing.original)
+            case .reorder: return .reorder
+            case .providers: return .providers
+            }
+        }
+
         var isList: Bool { if case .list = self { return true } else { return false } }
+        var presentationStyle: SubpagePresentationStyle {
+            if case .edit = self { return .push }
+            return .sheet
+        }
     }
 
     private var canEditRules: Bool { state.canEditSelectedProfile }
@@ -57,31 +75,27 @@ struct RulesTab: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        SubpageOverlayContainer(routeID: route.id, isShowingSubpage: !route.isList, style: route.presentationStyle) {
             ruleList
                 .task(id: loadKey) { await loadRules() }
-                .opacity(route.isList ? 1 : 0)
-                .disabled(!route.isList)
-                .accessibilityHidden(!route.isList)
+        } subpage: {
             switch route {
             case .list:
                 EmptyView()
             case .add:
-                RuleEditorPage { route = .list }.background(Theme.canvas)
+                RuleEditorPage { route = .list }
             case .addProvider:
                 if let id = state.selectedProfileID {
-                    RuleProviderEditorPage(profileID: id) { route = .list }.background(Theme.canvas)
+                    RuleProviderEditorPage(profileID: id) { route = .list }
                 }
             case .edit(let editing):
-                RuleEditorPage(editing: editing, canEdit: canEditRules) { route = .list }.background(Theme.canvas)
+                RuleEditorPage(editing: editing, canEdit: canEditRules) { route = .list }
             case .reorder(let editable):
                 RuleReorderPage(initial: editable, canEdit: canEditRules) { route = .list }
                     .id(state.selectedProfileID)
-                    .background(Theme.canvas)
             case .providers:
                 RuleProvidersPage { route = .list }
                     .id(state.selectedProfileID)
-                    .background(Theme.canvas)
             }
         }
         .onChange(of: state.isPanelOpen) {
@@ -146,7 +160,7 @@ struct RulesTab: View {
                 .help(rules.count < 2 ? "至少需要 2 条规则才能调整排序" : "自定义规则排序")
                 .accessibilityLabel("自定义规则排序")
                 Button { route = .providers } label: {
-                    Label("规则集", systemImage: "square.stack.3d.up")
+                    Label("规则集", systemImage: "square.grid.2x2")
                 }
                 .toolbarAction()
                 .help("管理当前配置的 rule-providers")
@@ -155,6 +169,7 @@ struct RulesTab: View {
                     Button("添加规则集…") { route = .addProvider }
                 } label: {
                     Label("添加", systemImage: "plus")
+                        .labelStyle(.compact)
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
@@ -168,7 +183,7 @@ struct RulesTab: View {
                 }
             }
             .font(Theme.toolbarFont)
-            .buttonStyle(.borderless)
+            .buttonStyle(.toolbarButton)
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             if rules.count > 10 || !search.isEmpty {
@@ -411,47 +426,59 @@ struct RuleReorderPage: View {
         let digits = String(max(items.count, 1)).count
         let indexByID = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($0.element.id, $0.offset) })
         let matchIndex = firstMatchIndex
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         return VStack(spacing: 0) {
             SubpageHeader(title: "规则排序", back: back) {
-                if saving {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button("保存", action: save)
-                        .buttonStyle(.borderless)
-                        .toolbarAction(prominent: true)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!hasChanges || !canEdit)
+                ZStack {
+                    if saving {
+                        ProgressView().controlSize(.small)
+                            .transition(slotTransition)
+                    } else {
+                        Button("保存", action: save)
+                            .buttonStyle(.toolbarButton)
+                            .toolbarAction(prominent: true)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(!hasChanges || !canEdit)
+                            .transition(slotTransition)
+                    }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: saving)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
 
             HStack(spacing: 6) {
                 if hasChanges {
                     EmissionBar(color: Theme.accent, doubled: false, height: 11)
+                        .transition(slotTransition)
                     Text("已调整顺序 · 尚未保存")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Theme.accentForeground)
                         .lineLimit(1)
+                        .transition(.opacity)
                     Spacer(minLength: 4)
                     Button("还原", action: resetOrder)
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.toolbarButton)
                         .font(.system(size: 11, weight: .medium))
                         .toolbarAction()
+                        .transition(.opacity)
                         .help("恢复到当前配置文件中的原始顺序")
                 } else {
                     Text("拖拽行或点箭头调整顺序，靠前优先匹配")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.inkSecondary)
                         .lineLimit(1)
+                        .transition(.opacity)
                     Spacer(minLength: 4)
                     Text("\(items.count) 条")
                         .font(Theme.numeral(10.5, weight: .regular))
                         .foregroundStyle(Theme.inkTertiary)
+                        .transition(.opacity)
                 }
             }
             .frame(minHeight: 16)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: hasChanges)
 
             if let error {
                 let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
@@ -467,6 +494,7 @@ struct RuleReorderPage: View {
                     .overlay(shape.strokeBorder(Theme.failure.opacity(0.32), lineWidth: 0.5))
                     .padding(.horizontal, 14)
                     .padding(.bottom, 8)
+                    .transition(reduceMotion ? .opacity : .offset(y: -4).combined(with: .opacity))
             }
 
             List {
@@ -506,6 +534,8 @@ struct RuleReorderPage: View {
                                     .padding(.leading, ordinalWidth + 42)
                             }
                         }
+                        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isMoved)
+                        .animation(reduceMotion ? nil : Theme.Motion.hover, value: isHovered)
                     )
                     .contextMenu {
                         Button("移至最前面") { moveTo(from: offset, to: 0) }
@@ -535,6 +565,7 @@ struct RuleReorderPage: View {
             .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: error != nil)
         .onDisappear { hoveredID = nil }
         .disabled(saving)
     }
@@ -551,7 +582,7 @@ struct RuleReorderPage: View {
         let target = index + delta
         guard items.indices.contains(index), items.indices.contains(target) else { return }
         let id = items[index].id
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+        withAnimation(reduceMotion ? nil : Theme.Motion.reorder) {
             items.swapAt(index, target)
             movedIDs.insert(id)
             pruneReturnedHighlights()
@@ -562,7 +593,7 @@ struct RuleReorderPage: View {
     private func moveTo(from index: Int, to destination: Int) {
         guard items.indices.contains(index) else { return }
         let id = items[index].id
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+        withAnimation(reduceMotion ? nil : Theme.Motion.reorder) {
             items.move(fromOffsets: IndexSet(integer: index), toOffset: destination)
             movedIDs.insert(id)
             pruneReturnedHighlights()
@@ -577,7 +608,7 @@ struct RuleReorderPage: View {
     }
 
     private func resetOrder() {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+        withAnimation(reduceMotion ? nil : Theme.Motion.reorder) {
             items = original
             movedIDs.removeAll()
         }
@@ -601,6 +632,7 @@ struct RuleReorderPage: View {
 }
 
 private struct ReorderRuleRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var item: ConfigOverlay.EditableRule
     var ordinal: Int
     var ordinalWidth: CGFloat
@@ -635,6 +667,7 @@ private struct ReorderRuleRow: View {
             Text("\(ordinal)")
                 .font(Theme.numeral(10, weight: isMoved ? .semibold : .regular))
                 .foregroundStyle(isMoved ? Theme.accentForeground : Theme.inkTertiary)
+                .contentTransition(reduceMotion ? .identity : .numericText())
                 .frame(width: ordinalWidth, alignment: .trailing)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -672,6 +705,7 @@ private struct ReorderRuleRow: View {
         .padding(.vertical, 6.5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isMoved)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("第 \(ordinal) 条，\(typeText) \(payloadText)，\(rule.proxy)\(isMoved ? "，已移动" : "")")
     }
@@ -693,15 +727,15 @@ private struct ReorderStepButton: View {
                 .foregroundStyle(!enabled ? Theme.inkTertiary.opacity(0.35)
                                  : hovering ? Theme.accentForeground : Theme.inkSecondary)
                 .frame(width: 20, height: 22)
-                .background(hovering && enabled ? Theme.inkPrimary.opacity(0.06) : Color.clear, in: shape)
+                .background(hovering && enabled ? Theme.inkPrimary.opacity(0.07) : Color.clear, in: shape)
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle(scale: 0.92, pressedOpacity: 0.78))
         .disabled(!enabled)
         .onHover { hovering = $0 }
         .onDisappear { hovering = false }
         .onChange(of: enabled) { if !enabled { hovering = false } }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: hovering)
+        .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovering)
         .help(help)
         .accessibilityLabel(help)
     }

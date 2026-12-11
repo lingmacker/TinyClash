@@ -5,9 +5,25 @@ struct ProfilesTab: View {
     @State private var adding = false
     @State private var editing: Profile?
     @State private var viewingNodes = false
+    @State private var initialNodesSeed: (sections: [NodeSection], fromCache: Bool) = ([], false)
+
+    private enum RouteID: Equatable { case list, add, edit(UUID), nodes }
+
+    private var routeID: RouteID {
+        if let p = editing { return .edit(p.id) }
+        if adding { return .add }
+        if viewingNodes { return .nodes }
+        return .list
+    }
+
+    private var presentationStyle: SubpagePresentationStyle {
+        viewingNodes && editing == nil && !adding ? .push : .sheet
+    }
 
     var body: some View {
-        Group {
+        SubpageOverlayContainer(routeID: routeID, isShowingSubpage: routeID != .list, style: presentationStyle) {
+            list
+        } subpage: {
             if let p = editing {
                 EditProfilePage(profile: p) { editing = nil }
             } else if adding {
@@ -16,9 +32,10 @@ struct ProfilesTab: View {
                     state.addSubscriptionRequest = nil
                 }
             } else if viewingNodes {
-                AllNodesPage { viewingNodes = false }
-            } else {
-                list
+                AllNodesPage(initialSections: initialNodesSeed.sections,
+                             seededFromCache: initialNodesSeed.fromCache) {
+                    viewingNodes = false
+                }
             }
         }
         .onAppear(perform: takeAddRequest)
@@ -46,7 +63,10 @@ struct ProfilesTab: View {
                 }
                 .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
-                Button { viewingNodes = true } label: {
+                Button {
+                    initialNodesSeed = state.initialAllNodeSections()
+                    viewingNodes = true
+                } label: {
                     Label("节点列表", systemImage: "server.rack")
                 }
                 .toolbarAction()
@@ -59,6 +79,7 @@ struct ProfilesTab: View {
                     }
                 } label: {
                     Label("添加", systemImage: "plus")
+                        .labelStyle(.compact)
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
@@ -68,7 +89,7 @@ struct ProfilesTab: View {
                 .help("添加订阅、导入本地 YAML 或新建空白配置")
             }
             .font(Theme.toolbarFont)
-            .buttonStyle(.borderless)
+            .buttonStyle(.toolbarButton)
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
@@ -91,6 +112,7 @@ struct ProfilesTab: View {
 
 private struct ProfileCard: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let profile: Profile
     var onEdit: () -> Void
 
@@ -98,7 +120,9 @@ private struct ProfileCard: View {
 
     var body: some View {
         let selected = state.selectedProfileID == profile.id
+        let isUpdating = isUpdatingSubscription || isUpdatingNodes
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous)
+        let actionTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         ZStack(alignment: .topTrailing) {
             Button {
                 guard !selected else { return }
@@ -115,6 +139,7 @@ private struct ProfileCard: View {
                         Tag(text: profile.kind == .remote ? "订阅" : "本地")
                         if locallyModified {
                             Tag(text: "本地已修改", tint: Theme.warningText, icon: "pencil")
+                                .transition(.opacity)
                                 .help("此订阅在本地改过，已暂停自动更新；手动更新会覆盖修改（覆盖前自动备份）")
                         }
                     }
@@ -151,8 +176,10 @@ private struct ProfileCard: View {
                     }
                     if let message = state.profileUpdateErrors[profile.id] {
                         Label("自动更新失败：\(message)", systemImage: "exclamationmark.triangle.fill")
+                            .labelStyle(.compact)
                             .font(.caption2).foregroundStyle(Theme.failure).lineLimit(2)
                             .padding(.leading, 11)
+                            .transition(.opacity)
                             .help(message)
                     }
                 }
@@ -164,19 +191,22 @@ private struct ProfileCard: View {
             .help(selected ? "当前使用的配置" : "点击切换到此配置")
             HStack(spacing: 8) {
                 Color.clear.frame(width: 16, height: 16).overlay {
-                    if isUpdatingSubscription || isUpdatingNodes {
-                        ProgressView().controlSize(.mini)
-                    } else if profile.kind == .remote {
-                        Button(action: triggerSubscriptionUpdate) {
-                            Image(systemName: "arrow.clockwise")
+                    ZStack {
+                        if isUpdating {
+                            ProgressView().controlSize(.mini)
+                                .transition(actionTransition)
+                        } else if profile.kind == .remote {
+                            Button(action: triggerSubscriptionUpdate) {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                            .buttonStyle(.iconAction)
+                            .disabled(!state.canUpdateProfile(profile.id))
+                            .transition(actionTransition)
+                            .help("更新订阅")
+                            .accessibilityLabel("更新订阅")
                         }
-                        .buttonStyle(.borderless)
-                        .tint(Theme.inkSecondary)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .disabled(!state.canUpdateProfile(profile.id))
-                        .help("更新订阅")
-                        .accessibilityLabel("更新订阅")
                     }
+                    .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: isUpdating)
                 }
                 menu
             }
@@ -186,6 +216,8 @@ private struct ProfileCard: View {
         .background(selected ? Theme.controlFill : Theme.panel, in: shape)
         .overlay(shape.strokeBorder(selected ? Theme.accent.opacity(0.48) : Theme.panelBorder, lineWidth: selected ? 0.85 : 0.5))
         .hoverHighlight(cornerRadius: Theme.Radius.panel)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: selected)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: locallyModified)
     }
 
     private var menu: some View {
@@ -214,11 +246,10 @@ private struct ProfileCard: View {
             }
             Divider()
             Button("删除…", role: .destructive, action: confirmDelete)
-        } label: { Image(systemName: "ellipsis.circle") }
-            .menuStyle(.borderlessButton)
+        } label: { HoverMenuIcon() }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
-            .tint(Theme.inkSecondary)
-            .foregroundStyle(Theme.inkSecondary)
             .fixedSize()
             .help("更多操作")
             .accessibilityLabel("「\(profile.name)」的更多操作")
@@ -283,6 +314,7 @@ struct SubscriptionExpireLabel: View {
 
 /// 精密用量校准轨：凹槽细轨 + 589 nm / 615 nm / 656 nm 光谱条 + 等宽数值
 struct SubscriptionUsageBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let subscription: SubscriptionInfo
 
     var body: some View {
@@ -296,12 +328,14 @@ struct SubscriptionUsageBar: View {
                         .overlay(trackShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
                     trackShape.fill(tint)
                         .frame(width: max(3, geo.size.width * ratio))
+                        .animation(reduceMotion ? nil : Theme.Motion.reorder, value: ratio)
                 }
             }
             .frame(height: 4)
             Text("\(Format.bytes(subscription.used)) / \(Format.bytes(subscription.total))")
                 .font(Theme.numeral(10, weight: .regular))
                 .foregroundStyle(Theme.inkSecondary)
+                .contentTransition(reduceMotion ? .identity : .numericText())
                 .fixedSize()
         }
     }
@@ -309,6 +343,7 @@ struct SubscriptionUsageBar: View {
 
 private struct AddSubscriptionPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var back: () -> Void
     @State private var url: String
 
@@ -321,17 +356,23 @@ private struct AddSubscriptionPage: View {
     @State private var error: String?
 
     var body: some View {
+        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
         VStack(spacing: 0) {
             SubpageHeader(title: "添加订阅", back: back) {
-                if loading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button("添加", action: add)
-                        .buttonStyle(.borderless)
-                        .toolbarAction(prominent: true)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(url.trimmingCharacters(in: .whitespaces).isEmpty)
+                ZStack {
+                    if loading {
+                        ProgressView().controlSize(.small)
+                            .transition(slotTransition)
+                    } else {
+                        Button("添加", action: add)
+                            .buttonStyle(.toolbarButton)
+                            .toolbarAction(prominent: true)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(url.trimmingCharacters(in: .whitespaces).isEmpty)
+                            .transition(slotTransition)
+                    }
                 }
+                .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: loading)
             }
             Rectangle().fill(Theme.panelBorder).frame(height: 0.5)
             VStack(alignment: .leading, spacing: Theme.Space.m) {
@@ -345,6 +386,7 @@ private struct AddSubscriptionPage: View {
                 }
                 if loading {
                     Text("下载并校验中…").font(.caption).foregroundStyle(Theme.inkSecondary)
+                        .transition(.opacity)
                 }
                 if let error {
                     ScrollView {
@@ -352,9 +394,12 @@ private struct AddSubscriptionPage: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 120)
+                    .transition(reduceMotion ? .opacity : .offset(y: -4).combined(with: .opacity))
                 }
             }
             .padding(14)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: loading)
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: error != nil)
             Spacer()
         }
     }
@@ -392,7 +437,7 @@ private struct EditProfilePage: View {
                         back()
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.toolbarButton)
                 .toolbarAction(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty

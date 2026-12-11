@@ -96,7 +96,7 @@ struct RuleItem: Decodable, Identifiable, Hashable {
 
 struct RulesResponse: Decodable { var rules: [RuleItem] }
 
-struct ProviderItem: Decodable, Identifiable {
+struct ProviderItem: Decodable, Identifiable, Equatable {
     var id: String { name }
     var name: String
     var type: String
@@ -111,7 +111,7 @@ struct ProviderItem: Decodable, Identifiable {
         vehicleType.caseInsensitiveCompare("HTTP") == .orderedSame
     }
 
-    struct SubscriptionInfoDTO: Decodable {
+    struct SubscriptionInfoDTO: Decodable, Equatable {
         var Upload: Int64?
         var Download: Int64?
         var Total: Int64?

@@ -3,6 +3,7 @@ import SwiftUI
 /// 规则编辑页下方的规则集内容：列出 RULE-SET 引用的规则集包含的全部条目
 struct RuleSetContentsSection: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var name: String
     @State private var definition: RuleProviderDefinition?
     @State private var contents: RuleSetContents?
@@ -34,19 +35,27 @@ struct RuleSetContentsSection: View {
                 }
             }
             .padding(.horizontal, 2)
-            if let error {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(error).font(.caption).foregroundStyle(Theme.inkSecondary)
-                        .lineLimit(4).textSelection(.enabled)
-                    Button("重试") { Task { await load() } }
-                        .font(.caption).buttonStyle(.borderless)
+            Group {
+                if let error {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(error).font(.caption).foregroundStyle(Theme.inkSecondary)
+                            .lineLimit(4).textSelection(.enabled)
+                        Button("重试") { Task { await load() } }
+                            .font(.caption)
+                            .buttonStyle(.toolbarButton)
+                            .toolbarAction(prominent: true)
+                    }
+                    .padding(.horizontal, 4)
+                    .transition(.opacity)
+                } else if let contents, let definition {
+                    entryList(contents, entries: filtered, definition: definition)
+                        .transition(.opacity)
+                } else {
+                    ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .transition(.opacity)
                 }
-                .padding(.horizontal, 4)
-            } else if let contents, let definition {
-                entryList(contents, entries: filtered, definition: definition)
-            } else {
-                ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: contents != nil || error != nil)
         }
         .task(id: LoadKey(name: name, profileID: state.selectedProfileID, revision: state.profileRevision)) { await load() }
     }

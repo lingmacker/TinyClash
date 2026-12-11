@@ -21,7 +21,7 @@ struct ProxyProviderDefinition: Equatable {
     }
 }
 
-struct NodeSection: Identifiable {
+struct NodeSection: Identifiable, Equatable {
     enum Source: Equatable {
         case provider(name: String, vehicleType: String, updatedAt: String?)
         case profile(name: String, kind: Profile.Kind)

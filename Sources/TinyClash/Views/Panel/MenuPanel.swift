@@ -4,6 +4,16 @@ enum PanelTab: String, CaseIterable, Identifiable {
     case home, proxies, profiles, rules, settings
     var id: String { rawValue }
 
+    var index: Int {
+        switch self {
+        case .home: return 0
+        case .proxies: return 1
+        case .profiles: return 2
+        case .rules: return 3
+        case .settings: return 4
+        }
+    }
+
     var title: String {
         switch self {
         case .home: return "首页"
@@ -64,6 +74,8 @@ struct MenuPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var tab: PanelTab
+    /// 导航方向（+1 向右切页，-1 向左切页），用于首次挂载标签页时的轻微横向淡入
+    @State private var tabDirection: Int = 1
     /// 访问过的标签页保持挂载，切换标签时不丢失正在编辑的表单和滚动位置
     @State private var visited: Set<PanelTab> = []
     /// 停止内核没有对应的 coreState，用本地标记让按钮在停止过程中也显示转圈
@@ -110,29 +122,53 @@ struct MenuPanel: View {
                 .fill(Theme.strongBorder)
                 .frame(height: 0.5)
 
-            if let message = state.errorMessage {
-                ErrorBanner(message: message)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 10)
+            Group {
+                if let message = state.errorMessage {
+                    ErrorBanner(message: message)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 10)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .asymmetric(
+                                    insertion: .offset(y: -8).combined(with: .opacity),
+                                    removal: .opacity
+                                )
+                        )
+                }
             }
+            .clipped()
+            .animation(
+                reduceMotion
+                    ? Theme.Motion.reduceFade
+                    : (state.errorMessage != nil ? Theme.Motion.state : Theme.Motion.exit),
+                value: state.errorMessage != nil
+            )
 
             ZStack(alignment: .top) {
                 ForEach(PanelTab.allCases) { t in
                     if t == tab || visited.contains(t) {
+                        let isSelected = t == tab
+                        let hiddenOffset: CGFloat = reduceMotion ? 0 : (t.index < tab.index ? -10 : 10)
                         tabContent(t)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .opacity(t == tab ? 1 : 0)
-                            .animation(
-                                reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18),
-                                value: tab
+                            .offset(x: isSelected ? 0 : hiddenOffset)
+                            .opacity(isSelected ? 1 : 0)
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .offset(x: CGFloat(tabDirection) * 10).combined(with: .opacity)
                             )
+                            .zIndex(isSelected ? 1 : 0)
                             // 隐藏的标签页禁用交互，避免其中的 ⎋ / ↩ 快捷键被触发
-                            .disabled(t != tab)
-                            .allowsHitTesting(t == tab)
-                            .accessibilityHidden(t != tab)
+                            .disabled(!isSelected)
+                            .allowsHitTesting(isSelected)
+                            .accessibilityHidden(!isSelected)
                     }
                 }
             }
+            .clipped()
+            .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.tabSwitch, value: tab)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         // 确认框显示时禁用下层内容，避免其中的 ⎋ 返回等快捷键抢先响应
@@ -142,15 +178,25 @@ struct MenuPanel: View {
                 if let toast = state.toast {
                     ToastView(text: toast)
                         .padding(.bottom, 14)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .asymmetric(
+                                    insertion: .offset(y: 10).combined(with: .opacity),
+                                    removal: .offset(y: 4).combined(with: .opacity)
+                                )
+                        )
                 }
             }
-            .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.18), value: state.toast)
+            .animation(
+                reduceMotion
+                    ? Theme.Motion.reduceFade
+                    : (state.toast != nil ? Theme.Motion.overlayIn : Theme.Motion.exit),
+                value: state.toast
+            )
         }
         .overlay {
-            if let confirmation = state.confirmation {
-                ConfirmationOverlay(confirmation: confirmation)
-            }
+            ConfirmationOverlay(confirmation: state.confirmation)
         }
         .frame(width: PanelMetrics.width, height: PanelMetrics.height)
         .foregroundStyle(Theme.inkPrimary)
@@ -177,10 +223,10 @@ struct MenuPanel: View {
             state.confirmation = nil
         }
         .onChange(of: state.addSubscriptionRequest) {
-            if state.addSubscriptionRequest != nil { tab = .profiles }
+            if state.addSubscriptionRequest != nil { selectTab(.profiles) }
         }
         .onChange(of: state.openGroupRequest) {
-            if state.openGroupRequest != nil { tab = .proxies }
+            if state.openGroupRequest != nil { selectTab(.proxies) }
         }
         #if TINYCLASH_PREVIEW
         .task {
@@ -199,11 +245,17 @@ struct MenuPanel: View {
             await state.testGroups(state.visibleGroups.map(\.name))
             NSLog("TinyClash uiCycleTabs: start")
             for t in PanelTab.allCases {
-                tab = t
+                selectTab(t)
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
             }
         }
         #endif
+    }
+
+    private func selectTab(_ target: PanelTab) {
+        guard target != tab else { return }
+        tabDirection = target.index >= tab.index ? 1 : -1
+        tab = target
     }
 
     @ViewBuilder private func tabContent(_ t: PanelTab) -> some View {
@@ -283,13 +335,13 @@ struct MenuPanel: View {
         }
     }
 
-    /// 精密五联导航栏：底部 589 nm 双钠金校准标尺线随选中项平滑滑动
+    /// 精密五联导航栏：选中面与底部 589 nm 双钠金校准标尺线置于底层轨道，随选中项平滑滑动且不遮挡文字
     private var tabBar: some View {
         let activeWash = colorScheme == .dark ? Theme.accent.opacity(0.08) : Theme.selectedSurface.opacity(0.86)
         return HStack(spacing: 0) {
             ForEach(Array(PanelTab.allCases.enumerated()), id: \.element) { i, t in
                 let isSelected = tab == t
-                Button { tab = t } label: {
+                Button { selectTab(t) } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon)
                             .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
@@ -302,33 +354,36 @@ struct MenuPanel: View {
                     .padding(.top, 6)
                     .padding(.bottom, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(isSelected ? activeWash : .clear)
-                    .overlay(alignment: .bottom) {
-                        if isSelected {
-                            VStack(spacing: 1) {
-                                Rectangle()
-                                    .fill(Theme.accent.opacity(0.45))
-                                    .frame(height: 0.5)
-                                Rectangle()
-                                    .fill(Theme.accent)
-                                    .frame(height: 1.5)
-                            }
-                            .padding(.horizontal, 10)
-                            .matchedGeometryEffect(id: "activeTabRail", in: tabNamespace)
-                        }
-                    }
                     .contentShape(Rectangle())
-                    .hoverHighlight(cornerRadius: 0, enabled: !isSelected)
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(PressableStyle(scale: 0.97, pressedOpacity: 0.86))
+                .matchedGeometryEffect(id: t, in: tabNamespace)
+                .hoverHighlight(cornerRadius: 0, enabled: !isSelected)
                 .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
                 .help("\(t.title)（⌘\(i + 1)）")
                 .accessibilityLabel(t.title)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .background {
+            Rectangle()
+                .fill(activeWash)
+                .overlay(alignment: .bottom) {
+                    VStack(spacing: 1) {
+                        Rectangle()
+                            .fill(Theme.accent.opacity(0.45))
+                            .frame(height: 0.5)
+                        Rectangle()
+                            .fill(Theme.accent)
+                            .frame(height: 1.5)
+                    }
+                    .padding(.horizontal, 10)
+                }
+                .matchedGeometryEffect(id: tab, in: tabNamespace, isSource: false)
+                .allowsHitTesting(false)
+        }
         .fixedSize(horizontal: false, vertical: true)
-        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.86), value: tab)
+        .animation(reduceMotion ? nil : Theme.Motion.springRail, value: tab)
     }
 }
 
@@ -346,18 +401,19 @@ private struct HeaderAction: View {
     var body: some View {
         let highlighted = enabled && hovering
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        let iconTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.80).combined(with: .opacity)
         Button(action: action) {
             ZStack {
                 if busy {
                     ProgressView().controlSize(.mini)
-                        .transition(.opacity)
+                        .transition(iconTransition)
                 } else {
                     Image(systemName: icon)
                         .font(.system(size: size, weight: .medium))
                         .foregroundStyle(highlighted ? tint : Theme.inkSecondary)
                         .symbolEffect(.pulse, options: .repeating, isActive: pulsing && !reduceMotion)
                         .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
-                        .transition(.opacity)
+                        .transition(iconTransition)
                 }
             }
             .frame(width: 24, height: 24)
@@ -365,14 +421,14 @@ private struct HeaderAction: View {
             .overlay(shape.strokeBorder(highlighted ? tint.opacity(0.42) : Theme.panelBorder, lineWidth: 0.5))
             .contentShape(shape)
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(PressableStyle(scale: 0.94, pressedOpacity: 0.82))
         .opacity(enabled || busy ? 1 : 0.45)
         .onHover { hovering = $0 }
         .onDisappear { hovering = false }
         .onChange(of: enabled) { if !enabled { hovering = false } }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
-        .animation(.easeOut(duration: 0.14), value: busy)
-        .animation(.easeOut(duration: 0.14), value: enabled)
+        .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovering)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: busy)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.exit, value: enabled)
     }
 }
 
@@ -390,7 +446,7 @@ private struct HeaderProxyCopyButton: View {
         HStack(spacing: 4) {
             Text(address)
                 .font(Theme.numeral(10, weight: .regular))
-                .foregroundStyle(enabled ? Theme.inkSecondary : Theme.inkTertiary)
+                .foregroundStyle(copied ? Theme.active : (enabled ? Theme.inkSecondary : Theme.inkTertiary))
                 .lineLimit(1)
             Button {
                 action()
@@ -411,7 +467,7 @@ private struct HeaderProxyCopyButton: View {
                     .frame(width: 15, height: 13)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(PressableStyle(scale: 0.92, pressedOpacity: 0.78))
             .onHover { hovering = $0 }
         }
         .onDisappear {
@@ -420,16 +476,19 @@ private struct HeaderProxyCopyButton: View {
             copied = false
         }
         .onChange(of: enabled) { if !enabled { hovering = false } }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: copied)
+        .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovering)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: copied)
     }
 }
 
-/// 面板内的错误提示：656 nm 光谱深红标尺 + 精密边框
+/// 面板内的错误提示：656 nm 光谱深红标尺 + 精密边框 + 展开与复制反馈
 private struct ErrorBanner: View {
     @Environment(AppState.self) private var state
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let message: String
     @State private var expanded = false
+    @State private var copied = false
+    @State private var copiedResetTask: Task<Void, Never>?
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.tile, style: .continuous)
@@ -446,26 +505,48 @@ private struct ErrorBanner: View {
                 .lineLimit(expanded ? 12 : 2)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .onTapGesture { expanded.toggle() }
+                .onTapGesture {
+                    withAnimation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state) {
+                        expanded.toggle()
+                    }
+                }
             VStack(spacing: 6) {
                 Button {
                     state.errorMessage = nil
-                } label: { Image(systemName: "xmark").font(.system(size: 9.5, weight: .bold)) }
-                    .buttonStyle(.borderless)
-                    .help("关闭")
-                    .accessibilityLabel("关闭错误提示")
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .frame(width: 14, height: 14)
+                }
+                .buttonStyle(.iconAction)
+                .help("关闭")
+                .accessibilityLabel("关闭错误提示")
                 Button {
                     state.copy(message, message: "已复制错误信息")
-                } label: { Image(systemName: "doc.on.doc").font(.system(size: 9.5)) }
-                    .buttonStyle(.borderless)
-                    .help("复制错误信息")
-                    .accessibilityLabel("复制错误信息")
+                    copied = true
+                    copiedResetTask?.cancel()
+                    copiedResetTask = Task {
+                        try? await Task.sleep(nanoseconds: 1_400_000_000)
+                        guard !Task.isCancelled else { return }
+                        copied = false
+                    }
+                } label: {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 9.5, weight: copied ? .semibold : .regular))
+                        .foregroundStyle(copied ? Theme.active : Theme.inkSecondary)
+                        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                        .frame(width: 14, height: 14)
+                }
+                .buttonStyle(.iconAction)
+                .help("复制错误信息")
+                .accessibilityLabel("复制错误信息")
             }
-            .foregroundStyle(Theme.inkSecondary)
         }
         .padding(9)
         .background(Theme.failure.opacity(0.11), in: shape)
         .overlay(shape.strokeBorder(Theme.failure.opacity(0.32), lineWidth: 0.5))
+        .onDisappear { copiedResetTask?.cancel() }
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: copied)
     }
 }
 
@@ -486,9 +567,12 @@ private struct ToastView: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 7)
-        .background(Theme.panel, in: shape)
+        .background(
+            shape
+                .fill(Theme.panel)
+                .shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 10, y: 3)
+        )
         .overlay(shape.strokeBorder(Theme.strongBorder, lineWidth: 0.75))
-        .shadow(color: Color(nsColor: .shadowColor).opacity(0.18), radius: 10, y: 3)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -504,11 +588,11 @@ struct SubpageHeader<Trailing: View>: View {
         CenteredBarLayout(spacing: Theme.Space.s) {
             Button(action: back) {
                 HStack(spacing: 3) {
-                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .semibold))
+                    DrillChevron(leading: true, size: 10, inheritForeground: true)
                     Text("返回")
                 }
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.toolbarButton)
             .toolbarAction(prominent: true)
             .keyboardShortcut(.cancelAction)
 
@@ -576,6 +660,7 @@ struct PanelSection<Content: View>: View {
             }
             VStack(spacing: 0) { content }
                 .background(Theme.panel, in: shape)
+                .clipShape(shape)
                 .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
             if let footer {
                 Text(footer)
@@ -659,13 +744,11 @@ struct NavRow: View {
         Button(action: action) {
             PanelRow(title: title, icon: icon, divider: divider) {
                 if let value { Text(value).font(.callout).foregroundStyle(Theme.inkSecondary) }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(Theme.inkTertiary)
+                DrillChevron()
             }
             .contentShape(Rectangle())
             .hoverHighlight(cornerRadius: 0)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle(scale: 0.992, pressedOpacity: 0.88))
     }
 }
