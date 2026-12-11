@@ -142,9 +142,10 @@ struct ProxiesTab: View {
                 }
                 .toolbarAction()
                 Button { route = .add } label: {
-                    Label("添加策略组", systemImage: "plus")
+                    Label("添加", systemImage: "plus")
                 }
                 .toolbarAction(prominent: true)
+                .help("添加策略组")
                 .disabled(!canEditGroups)
                 if state.isEditingSelectedProfile || state.coreState == .starting {
                     ProgressView().controlSize(.mini)
@@ -168,7 +169,7 @@ struct ProxiesTab: View {
                 EmptyHint(text: "直连模式下所有流量不经过代理\n仍可添加策略组并写入当前配置")
                     .multilineTextAlignment(.center)
             } else if groups.isEmpty {
-                EmptyHint(text: "当前没有策略组\n点击「添加策略组」创建一个")
+                EmptyHint(text: "当前没有策略组\n点击「添加」创建一个")
                     .multilineTextAlignment(.center)
             } else {
                 groupList(groups)

@@ -2,12 +2,12 @@ import SwiftUI
 
 struct RuleProvidersPage: View {
     @Environment(AppState.self) private var state
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var back: () -> Void
     @State private var route = Route.list
     @State private var definitions: [RuleProviderDefinition] = []
     @State private var providers: [String: ProviderItem] = [:]
     @State private var loading = false
+    @State private var updating = false
     @State private var error: String?
     @State private var runtimeError: String?
     @State private var requestID = UUID()
@@ -38,7 +38,7 @@ struct RuleProvidersPage: View {
     }
 
     private var canUpdate: Bool {
-        state.canEditSelectedProfile && state.isRunning && !loading
+        state.canEditSelectedProfile && state.isRunning && !loading && !updating && state.updatingRuleProviders.isEmpty
     }
 
     var body: some View {
@@ -52,9 +52,7 @@ struct RuleProvidersPage: View {
     }
 
     private var providerList: some View {
-        let isUpdatingAny = !state.updatingRuleProviders.isEmpty
-        let slotTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.78).combined(with: .opacity)
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             SubpageHeader(title: "规则集", back: back)
             HStack(spacing: 10) {
                 HStack(spacing: 3) {
@@ -64,16 +62,7 @@ struct RuleProvidersPage: View {
                 .foregroundStyle(Theme.inkSecondary)
                 Spacer(minLength: 4)
                 Button { update() } label: {
-                    ZStack {
-                        if isUpdatingAny {
-                            ProgressView().controlSize(.mini)
-                                .transition(slotTransition)
-                        } else {
-                            Label("更新全部", systemImage: "arrow.down.circle")
-                                .transition(slotTransition)
-                        }
-                    }
-                    .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: isUpdatingAny)
+                    Label("更新全部", systemImage: "arrow.down.circle")
                 }
                 .toolbarAction()
                 .help("下载已加载的 HTTP 规则集，不改写 YAML 或重启内核")
@@ -195,7 +184,10 @@ struct RuleProvidersPage: View {
     }
 
     private func update(_ name: String? = nil) {
+        guard canUpdate else { return }
+        updating = true
         Task {
+            defer { updating = false }
             await state.updateRuleProviders(named: name)
             await load()
         }

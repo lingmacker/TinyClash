@@ -19,8 +19,34 @@ final class ConfigHardeningTests: XCTestCase {
         XCTAssertEqual(info.upload, 1024)
         XCTAssertEqual(info.download, 2048)
         XCTAssertEqual(info.total, 4096)
+        XCTAssertEqual(info.used, 3072)
+        XCTAssertEqual(info.remaining, 1024)
+        XCTAssertEqual(info.remainingRatio, 0.25, accuracy: 0.0001)
         XCTAssertEqual(info.expire, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(SubscriptionInfo(header: "upload=-5")?.upload, 0)
+    }
+
+    func testSubscriptionRemainingHandlesBoundaryAndOverflowValues() {
+        let full = SubscriptionInfo(upload: 0, download: 0, total: 1_000)
+        XCTAssertEqual(full.remaining, 1_000)
+        XCTAssertEqual(full.remainingRatio, 1.0, accuracy: 0.0001)
+
+        let low = SubscriptionInfo(upload: 305, download: 600, total: 1_000)
+        XCTAssertEqual(low.remaining, 95)
+        XCTAssertEqual(low.remainingRatio, 0.095, accuracy: 0.0001)
+
+        let exhausted = SubscriptionInfo(upload: 600, download: 600, total: 1_000)
+        XCTAssertEqual(exhausted.remaining, 0)
+        XCTAssertEqual(exhausted.remainingRatio, 0.0, accuracy: 0.0001)
+
+        let zeroTotal = SubscriptionInfo(upload: 100, download: 200, total: 0)
+        XCTAssertEqual(zeroTotal.remaining, 0)
+        XCTAssertEqual(zeroTotal.remainingRatio, 0.0, accuracy: 0.0001)
+
+        let overflowing = SubscriptionInfo(upload: Int64.max, download: 100, total: 1_000)
+        XCTAssertEqual(overflowing.used, Int64.max)
+        XCTAssertEqual(overflowing.remaining, 0)
+        XCTAssertEqual(overflowing.remainingRatio, 0.0, accuracy: 0.0001)
     }
 
     func testClashConfigDetectionIgnoresSubstrings() {

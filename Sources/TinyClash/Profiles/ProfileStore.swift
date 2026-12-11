@@ -7,7 +7,27 @@ struct SubscriptionInfo: Codable, Equatable {
     var total: Int64 = 0
     var expire: Date?
 
-    var used: Int64 { upload + download }
+    var used: Int64 {
+        let (sum, overflow) = max(0, upload).addingReportingOverflow(max(0, download))
+        return overflow ? Int64.max : sum
+    }
+
+    var remaining: Int64 {
+        guard total > 0 else { return 0 }
+        return total > used ? total - used : 0
+    }
+
+    var remainingRatio: Double {
+        guard total > 0 else { return 0 }
+        return min(max(Double(remaining) / Double(total), 0), 1)
+    }
+
+    init(upload: Int64 = 0, download: Int64 = 0, total: Int64 = 0, expire: Date? = nil) {
+        self.upload = upload
+        self.download = download
+        self.total = total
+        self.expire = expire
+    }
 
     /// 解析 `subscription-userinfo: upload=1; download=2; total=3; expire=1700000000`
     init?(header: String?) {

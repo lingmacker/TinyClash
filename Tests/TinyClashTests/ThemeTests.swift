@@ -167,4 +167,19 @@ final class ThemeTests: XCTestCase {
         let indices = PanelTab.allCases.map(\.index)
         XCTAssertEqual(indices, Array(0..<PanelTab.allCases.count))
     }
+
+    func testSubscriptionUsageBarTintAndFillFollowRemainingQuota() {
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 1.0), Theme.accent)
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 0.25), Theme.accent)
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 0.249), Theme.warning)
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 0.1), Theme.warning)
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 0.095), Theme.failure)
+        XCTAssertEqual(SubscriptionUsageBar.tint(forRemainingRatio: 0.0), Theme.failure)
+
+        XCTAssertEqual(SubscriptionUsageBar.fillWidth(trackWidth: 160, remainingRatio: 0), 0)
+        XCTAssertEqual(SubscriptionUsageBar.fillWidth(trackWidth: 160, remainingRatio: 0.001), 3)
+        XCTAssertEqual(SubscriptionUsageBar.fillWidth(trackWidth: 160, remainingRatio: 0.095), 15.2, accuracy: 0.01)
+        XCTAssertEqual(SubscriptionUsageBar.fillWidth(trackWidth: 160, remainingRatio: 1.0), 160)
+        XCTAssertEqual(SubscriptionUsageBar.fillWidth(trackWidth: 2, remainingRatio: 0.5), 2)
+    }
 }

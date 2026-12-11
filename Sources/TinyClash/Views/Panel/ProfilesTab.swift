@@ -67,7 +67,7 @@ struct ProfilesTab: View {
                     initialNodesSeed = state.initialAllNodeSections()
                     viewingNodes = true
                 } label: {
-                    Label("节点列表", systemImage: "server.rack")
+                    Label("节点列表", systemImage: "square.grid.3x3")
                 }
                 .toolbarAction()
                 .help("查看全部节点")
@@ -312,14 +312,25 @@ struct SubscriptionExpireLabel: View {
     }
 }
 
-/// 精密用量校准轨：凹槽细轨 + 589 nm / 615 nm / 656 nm 光谱条 + 等宽数值
+/// 精密余量校准轨：凹槽细轨 + 589 nm / 615 nm / 656 nm 光谱条 + 等宽数值
 struct SubscriptionUsageBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let subscription: SubscriptionInfo
 
+    static func tint(forRemainingRatio ratio: Double) -> Color {
+        if ratio < 0.1 { return Theme.failure }
+        if ratio < 0.25 { return Theme.warning }
+        return Theme.accent
+    }
+
+    static func fillWidth(trackWidth: CGFloat, remainingRatio: Double) -> CGFloat {
+        guard trackWidth > 0, remainingRatio > 0 else { return 0 }
+        return min(trackWidth, max(3, trackWidth * remainingRatio))
+    }
+
     var body: some View {
-        let ratio = min(Double(subscription.used) / Double(subscription.total), 1)
-        let tint = ratio > 0.9 ? Theme.failure : ratio > 0.75 ? Theme.warning : Theme.accent
+        let ratio = subscription.remainingRatio
+        let tint = Self.tint(forRemainingRatio: ratio)
         let trackShape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
         HStack(spacing: Theme.Space.s) {
             GeometryReader { geo in
@@ -327,17 +338,24 @@ struct SubscriptionUsageBar: View {
                     trackShape.fill(Theme.inset)
                         .overlay(trackShape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
                     trackShape.fill(tint)
-                        .frame(width: max(3, geo.size.width * ratio))
+                        .frame(width: Self.fillWidth(trackWidth: geo.size.width, remainingRatio: ratio))
                         .animation(reduceMotion ? nil : Theme.Motion.reorder, value: ratio)
                 }
             }
             .frame(height: 4)
-            Text("\(Format.bytes(subscription.used)) / \(Format.bytes(subscription.total))")
-                .font(Theme.numeral(10, weight: .regular))
-                .foregroundStyle(Theme.inkSecondary)
-                .contentTransition(reduceMotion ? .identity : .numericText())
-                .fixedSize()
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("剩余")
+                    .font(.system(size: 10))
+                Text("\(Format.bytes(subscription.remaining)) / \(Format.bytes(subscription.total))")
+                    .font(Theme.numeral(10, weight: .regular))
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+            }
+            .foregroundStyle(Theme.inkSecondary)
+            .fixedSize()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("剩余流量 \(Format.bytes(subscription.remaining))，总计 \(Format.bytes(subscription.total))")
+        .help("剩余 \(Format.bytes(subscription.remaining)) · 已用 \(Format.bytes(subscription.used))（上传 \(Format.bytes(subscription.upload)) · 下载 \(Format.bytes(subscription.download))）")
     }
 }
 
