@@ -2,9 +2,11 @@ import SwiftUI
 
 struct ProxiesTab: View {
     @Environment(AppState.self) private var state
+    private let resetToken: Int
     @State private var openGroup: String?
 
-    init(initialOpenGroup: String? = nil) {
+    init(initialOpenGroup: String? = nil, resetToken: Int = 0) {
+        self.resetToken = resetToken
         if let initialOpenGroup {
             _openGroup = State(initialValue: initialOpenGroup)
         } else {
@@ -79,6 +81,10 @@ struct ProxiesTab: View {
                 if case .edit = route, !state.isEditingSelectedProfile {
                     route = .list
                 }
+            }
+            .onChange(of: resetToken) {
+                route = .list
+                openGroup = nil
             }
     }
 

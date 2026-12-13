@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsTab: View {
     @Environment(AppState.self) private var state
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var resetToken: Int = 0
     @State private var editingBypass = false
     @State private var runningAction: String?
     @FocusState private var dnsFieldFocused: Bool
@@ -16,6 +17,9 @@ struct SettingsTab: View {
             root
         } subpage: {
             BypassPage(back: { editingBypass = false })
+        }
+        .onChange(of: resetToken) {
+            editingBypass = false
         }
     }
 
@@ -63,6 +67,10 @@ struct SettingsTab: View {
                     }
                     PanelRow(title: "菜单栏显示网速") {
                         Toggle("菜单栏显示网速", isOn: $state.showSpeedInMenuBar).labelsHidden().toggleStyle(.settingsSwitch)
+                    }
+                    PanelRow(title: "切换标签时返回主页面") {
+                        Toggle("切换标签时返回主页面", isOn: $state.resetSubpageOnTabSwitch).labelsHidden().toggleStyle(.settingsSwitch)
+                            .help("开启后，切换标签页时自动退出之前进入的二级页面；关闭则保留各标签页的停留位置")
                     }
                     PanelRow(title: "切换节点时断开旧连接") {
                         Toggle("切换节点时断开旧连接", isOn: $state.closeConnectionsOnSwitch).labelsHidden().toggleStyle(.settingsSwitch)
@@ -157,6 +165,7 @@ struct SettingsTab: View {
                 }
                 .onAppear { appliedTunDNSServer = state.tunDNSServer }
                 .onDisappear { applyDNSIfNeeded() }
+                .onChange(of: state.isPanelOpen) { if !state.isPanelOpen { applyDNSIfNeeded() } }
                 .onChange(of: dnsFieldFocused) { if !dnsFieldFocused { applyDNSIfNeeded() } }
                 .onChange(of: state.tunStack) { Task { await state.tunSettingsChanged() } }
                 .onChange(of: state.tunSetDNS) { Task { await state.tunSettingsChanged() } }
@@ -186,6 +195,7 @@ struct SettingsTab: View {
                 }
                 .onAppear { syncPortText() }
                 .onDisappear { applyPortIfNeeded() }
+                .onChange(of: state.isPanelOpen) { if !state.isPanelOpen { applyPortIfNeeded() } }
                 .onChange(of: portFieldFocused) { if !portFieldFocused { applyPortIfNeeded() } }
                 .onChange(of: state.runtime?.httpPort) { if !portFieldFocused { syncPortText() } }
 

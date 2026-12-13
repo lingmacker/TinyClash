@@ -167,7 +167,7 @@ enum ProfileNodes {
                   !loadedProviderNames.contains(name) else { return nil }
             var copy = section
             if copy.nodes.isEmpty {
-                copy.offlineHint = "内核尚未加载此 Provider，请在配置菜单点击「重新加载」或重启内核"
+                copy.offlineHint = "内核尚未加载此 Provider，请重启内核"
             }
             return copy
         }

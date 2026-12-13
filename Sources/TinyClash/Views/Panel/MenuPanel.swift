@@ -42,32 +42,6 @@ enum PanelMetrics {
     static let fieldWidth: CGFloat = 160
 }
 
-struct MenuBarLabel: View {
-    @Environment(AppState.self) private var state
-    #if TINYCLASH_PREVIEW
-    @Environment(\.openWindow) private var openWindow
-    #endif
-
-    var body: some View {
-        Group {
-            if state.showSpeedInMenuBar && state.isRunning {
-                Image(nsImage: MenuBarSpeedImage.image(upload: state.upSpeed, download: state.downSpeed,
-                                                      active: state.isProxying))
-                    .accessibilityLabel("TinyClash，上传 \(Format.speed(state.upSpeed))，下载 \(Format.speed(state.downSpeed))")
-                    .help("上传 \(Format.speed(state.upSpeed)) · 下载 \(Format.speed(state.downSpeed))")
-            } else {
-                Image(state.isProxying ? "MenuBarIcon" : "MenuBarIconIdle")
-                    .accessibilityLabel("TinyClash")
-            }
-        }
-        #if TINYCLASH_PREVIEW
-        .onAppear {
-            if UserDefaults.standard.bool(forKey: "uiPanelPreview") { openWindow(id: "panel-preview") }
-        }
-        #endif
-    }
-}
-
 /// 菜单栏面板：TinyClash 的全部界面
 struct MenuPanel: View {
     @Environment(AppState.self) private var state
@@ -76,8 +50,10 @@ struct MenuPanel: View {
     @State private var tab: PanelTab
     /// 导航方向（+1 向右切页，-1 向左切页），用于首次挂载标签页时的轻微横向淡入
     @State private var tabDirection: Int = 1
-    /// 访问过的标签页保持挂载，切换标签时不丢失正在编辑的表单和滚动位置
+    /// 访问过的标签页保持挂载以保持主列表滚动位置；切换标签时通过重置令牌回到各标签主内容
     @State private var visited: Set<PanelTab> = []
+    @State private var tabResetTokens: [PanelTab: Int] = [:]
+    @State private var pendingResetTasks: [PanelTab: Task<Void, Never>] = [:]
     /// 停止内核没有对应的 coreState，用本地标记让按钮在停止过程中也显示转圈
     @State private var stoppingCore = false
     @Namespace private var tabNamespace
@@ -85,14 +61,20 @@ struct MenuPanel: View {
     private let initialRules: [RuleItem]
     private let initialOpenGroup: String?
     private let suppressLifecycle: Bool
+    private let onHeaderDragChanged: (() -> Void)?
+    private let onHeaderDragEnded: (() -> Void)?
 
     init(initialTab: PanelTab? = nil,
          initialRules: [RuleItem] = [],
          initialOpenGroup: String? = nil,
-         suppressLifecycle: Bool = false) {
+         suppressLifecycle: Bool = false,
+         onHeaderDragChanged: (() -> Void)? = nil,
+         onHeaderDragEnded: (() -> Void)? = nil) {
         self.initialRules = initialRules
         self.initialOpenGroup = initialOpenGroup
         self.suppressLifecycle = suppressLifecycle
+        self.onHeaderDragChanged = onHeaderDragChanged
+        self.onHeaderDragEnded = onHeaderDragEnded
         if let initialTab {
             _tab = State(initialValue: initialTab)
         } else {
@@ -111,6 +93,13 @@ struct MenuPanel: View {
                     .padding(.horizontal, 14)
                     .padding(.top, 11)
                     .padding(.bottom, 9)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 3)
+                            .onChanged { _ in onHeaderDragChanged?() }
+                            .onEnded { _ in onHeaderDragEnded?() },
+                        including: state.isPanelPinned && onHeaderDragChanged != nil ? .all : .subviews
+                    )
                 Rectangle()
                     .fill(Theme.panelBorder)
                     .frame(height: 0.5)
@@ -208,13 +197,19 @@ struct MenuPanel: View {
             clearFocus()
             visited.insert(tab)
             state.activeTab = tab
+            if state.addSubscriptionRequest != nil { selectTab(.profiles, resetSubpages: false) }
             guard !suppressLifecycle else { return }
             state.isPanelOpen = true
             Task { await state.panelDidOpen() }
         }
         .onDisappear {
+            pendingResetTasks.values.forEach { $0.cancel() }
+            pendingResetTasks.removeAll()
             guard !suppressLifecycle else { return }
             state.isPanelOpen = false
+        }
+        .onChange(of: state.isPanelOpen) {
+            if state.isPanelOpen { clearFocus() }
         }
         .onChange(of: tab) {
             visited.insert(tab)
@@ -223,10 +218,10 @@ struct MenuPanel: View {
             state.confirmation = nil
         }
         .onChange(of: state.addSubscriptionRequest) {
-            if state.addSubscriptionRequest != nil { selectTab(.profiles) }
+            if state.addSubscriptionRequest != nil { selectTab(.profiles, resetSubpages: false) }
         }
         .onChange(of: state.openGroupRequest) {
-            if state.openGroupRequest != nil { selectTab(.proxies) }
+            if state.openGroupRequest != nil { selectTab(.proxies, resetSubpages: false) }
         }
         #if TINYCLASH_PREVIEW
         .task {
@@ -252,19 +247,52 @@ struct MenuPanel: View {
         #endif
     }
 
-    private func selectTab(_ target: PanelTab) {
-        guard target != tab else { return }
+    private func bumpResetToken(for target: PanelTab) {
+        tabResetTokens[target, default: 0] &+= 1
+    }
+
+    private func selectTab(_ target: PanelTab, resetSubpages: Bool? = nil) {
+        let shouldResetOnSwitch = resetSubpages ?? state.resetSubpageOnTabSwitch
+        pendingResetTasks[target]?.cancel()
+        pendingResetTasks[target] = nil
+
+        if target == tab {
+            if resetSubpages ?? true {
+                bumpResetToken(for: target)
+                clearFocus()
+                state.confirmation = nil
+            }
+            return
+        }
+
+        let previous = tab
+        if shouldResetOnSwitch {
+            bumpResetToken(for: target)
+        }
         tabDirection = target.index >= tab.index ? 1 : -1
         tab = target
+
+        pendingResetTasks[previous]?.cancel()
+        guard shouldResetOnSwitch else {
+            pendingResetTasks[previous] = nil
+            return
+        }
+        pendingResetTasks[previous] = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 260_000_000)
+            guard !Task.isCancelled, tab != previous, state.resetSubpageOnTabSwitch else { return }
+            bumpResetToken(for: previous)
+            pendingResetTasks[previous] = nil
+        }
     }
 
     @ViewBuilder private func tabContent(_ t: PanelTab) -> some View {
+        let resetToken = tabResetTokens[t, default: 0]
         switch t {
         case .home: HomeTab()
-        case .proxies: ProxiesTab(initialOpenGroup: initialOpenGroup)
-        case .profiles: ProfilesTab()
-        case .rules: RulesTab(initialRules: initialRules)
-        case .settings: SettingsTab()
+        case .proxies: ProxiesTab(initialOpenGroup: initialOpenGroup, resetToken: resetToken)
+        case .profiles: ProfilesTab(resetToken: resetToken)
+        case .rules: RulesTab(initialRules: initialRules, resetToken: resetToken)
+        case .settings: SettingsTab(resetToken: resetToken)
         }
     }
 
@@ -301,6 +329,18 @@ struct MenuPanel: View {
             .frame(height: 30)
             Spacer(minLength: Theme.Space.s)
             HStack(spacing: 5) {
+                HeaderAction(
+                    icon: state.isPanelPinned ? "pin.fill" : "pin",
+                    tint: Theme.accentForeground,
+                    active: state.isPanelPinned
+                ) {
+                    state.isPanelPinned.toggle()
+                }
+                .keyboardShortcut("p", modifiers: .command)
+                .help(state.isPanelPinned ? "取消固定窗口（⌘P）" : "固定窗口（⌘P）\n失焦后不消失，可拖动顶栏移动")
+                .accessibilityLabel(state.isPanelPinned ? "取消固定窗口" : "固定窗口")
+                .accessibilityAddTraits(state.isPanelPinned ? .isSelected : [])
+
                 HeaderAction(icon: "arrow.clockwise", tint: Theme.accentForeground, busy: state.restarting) {
                     Task { await state.restartCore() }
                 }
@@ -394,14 +434,18 @@ private struct HeaderAction: View {
     let icon: String
     var size: CGFloat = 11.5
     let tint: Color
+    var active = false
     var busy = false
     var pulsing = false
     let action: () -> Void
 
     var body: some View {
-        let highlighted = enabled && hovering
+        let isHovered = enabled && hovering
+        let isActive = enabled && active
+        let highlighted = isHovered || isActive
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
         let iconTransition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.80).combined(with: .opacity)
+        let hoverFillOpacity: Double = isHovered ? (isActive ? 0.10 : 0.14) : 0
         Button(action: action) {
             ZStack {
                 if busy {
@@ -409,7 +453,7 @@ private struct HeaderAction: View {
                         .transition(iconTransition)
                 } else {
                     Image(systemName: icon)
-                        .font(.system(size: size, weight: .medium))
+                        .font(.system(size: size, weight: isActive ? .semibold : .medium))
                         .foregroundStyle(highlighted ? tint : Theme.inkSecondary)
                         .symbolEffect(.pulse, options: .repeating, isActive: pulsing && !reduceMotion)
                         .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
@@ -417,8 +461,26 @@ private struct HeaderAction: View {
                 }
             }
             .frame(width: 24, height: 24)
-            .background(highlighted ? tint.opacity(0.14) : Theme.panel, in: shape)
-            .overlay(shape.strokeBorder(highlighted ? tint.opacity(0.42) : Theme.panelBorder, lineWidth: 0.5))
+            .background {
+                // 固定底色 + 独立透明度叠层，避免两个动态 NSColor 之间插值导致悬停闪烁
+                ZStack {
+                    shape.fill(Theme.panel)
+                    shape.fill(Theme.controlFill)
+                        .opacity(isActive ? 1 : 0)
+                    shape.fill(tint)
+                        .opacity(hoverFillOpacity)
+                }
+            }
+            .overlay {
+                ZStack {
+                    shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5)
+                        .opacity(highlighted ? 0 : 1)
+                    shape.strokeBorder(tint, lineWidth: 0.5)
+                        .opacity(!isActive && isHovered ? 0.42 : 0)
+                    shape.strokeBorder(Theme.accent, lineWidth: 0.75)
+                        .opacity(isActive ? (isHovered ? 0.62 : 0.48) : 0)
+                }
+            }
             .contentShape(shape)
         }
         .buttonStyle(PressableStyle(scale: 0.94, pressedOpacity: 0.82))
@@ -427,6 +489,7 @@ private struct HeaderAction: View {
         .onDisappear { hovering = false }
         .onChange(of: enabled) { if !enabled { hovering = false } }
         .animation(reduceMotion ? nil : Theme.Motion.hover, value: hovering)
+        .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.state, value: active)
         .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.pop, value: busy)
         .animation(reduceMotion ? Theme.Motion.reduceFade : Theme.Motion.exit, value: enabled)
     }

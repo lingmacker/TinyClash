@@ -215,6 +215,7 @@ final class AppState {
             }
         }
     }
+    var resetSubpageOnTabSwitch: Bool { didSet { defaults.set(resetSubpageOnTabSwitch, forKey: "resetSubpageOnTabSwitch") } }
     var closeConnectionsOnSwitch: Bool { didSet { defaults.set(closeConnectionsOnSwitch, forKey: "closeConnOnSwitch") } }
     var subscriptionViaProxy: Bool { didSet { defaults.set(subscriptionViaProxy, forKey: "subViaProxy") } }
     var globalHotKeysEnabled: Bool {
@@ -256,6 +257,8 @@ final class AppState {
             }
         }
     }
+    /// 是否固定面板窗口（固定后失焦不会自动收起，并可拖动顶栏移动位置）
+    var isPanelPinned = false
     /// 当前选中的标签页；不在首页或面板收起时跳过每秒的图表与内存重绘
     var activeTab: PanelTab = .home {
         didSet {
@@ -319,6 +322,7 @@ final class AppState {
         delayTestURL = d.string(forKey: "delayTestURL") ?? "https://www.gstatic.com/generate_204"
         delayTimeout = Self.clampedDelayTimeout(d.object(forKey: "delayTimeout") as? Int ?? 5000)
         showSpeedInMenuBar = d.object(forKey: "showSpeed") as? Bool ?? true
+        resetSubpageOnTabSwitch = d.object(forKey: "resetSubpageOnTabSwitch") as? Bool ?? true
         closeConnectionsOnSwitch = d.object(forKey: "closeConnOnSwitch") as? Bool ?? true
         subscriptionViaProxy = d.bool(forKey: "subViaProxy")
         globalHotKeysEnabled = d.bool(forKey: "globalHotKeys")
@@ -1814,15 +1818,6 @@ final class AppState {
         }
     }
 
-    /// 在外部编辑器修改后，校验并重载当前配置
-    func reloadCurrentProfile() async {
-        guard let p = selectedProfile else { return }
-        if await validateAndApply(p, startIfStopped: true) {
-            refreshLocalModifications()
-            profileRevision &+= 1
-        }
-    }
-
     private func startProfileWatcher() {
         if profileWatcher == nil {
             profileWatcher = ProfileFileWatcher { [weak self] in
@@ -1868,14 +1863,14 @@ final class AppState {
         profileRevision &+= 1
 
         guard isRunning else { return }
-        if await validateAndApply(profile, startIfStopped: false, errorPrefix: "检测到「\(profile.name)」已修改，但校验失败：") {
+        if await validateAndApply(profile, errorPrefix: "检测到「\(profile.name)」已修改，但校验失败：") {
             profileRevision &+= 1
             if isRunning { showToast("配置已自动重载") }
         }
     }
 
     @discardableResult
-    private func validateAndApply(_ profile: Profile, startIfStopped: Bool, errorPrefix: String = "") async -> Bool {
+    private func validateAndApply(_ profile: Profile, errorPrefix: String = "") async -> Bool {
         do {
             let r = await CoreManager.testConfig(try effectiveConfigPath(for: profile))
             guard selectedProfileID == profile.id else { return false }
@@ -1888,8 +1883,6 @@ final class AppState {
         recordLoadedProfileHash(profile)
         if isRunning {
             await applyPendingChanges()
-        } else if startIfStopped {
-            await startCore()
         }
         return true
     }
@@ -2157,6 +2150,7 @@ final class AppState {
     func chooseFile(message: String) -> URL? {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
+        panel.level = .modalPanel
         panel.message = message
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false

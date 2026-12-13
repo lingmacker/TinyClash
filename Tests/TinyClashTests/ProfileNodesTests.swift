@@ -167,7 +167,8 @@ struct ProfileNodesTests {
                                                             fileURL: profileURL, home: dir)
         #expect(pending.count == 1)
         #expect(pending[0].title == "c2")
-        #expect(pending[0].offlineHint?.contains("重新加载") == true)
+        #expect(pending[0].offlineHint?.contains("重启内核") == true)
+        #expect(pending[0].offlineHint?.contains("重新加载") == false)
     }
 
     @Test func resolveProviderSubscriptionsCoversSameURLAndDistinctMissingProviders() {

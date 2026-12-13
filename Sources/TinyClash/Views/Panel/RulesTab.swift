@@ -2,11 +2,13 @@ import SwiftUI
 
 struct RulesTab: View {
     @Environment(AppState.self) private var state
+    private let resetToken: Int
     @State private var route: Route
     @State private var rules: [RuleItem]
     private let seededRules: Bool
 
-    init(initialRules: [RuleItem] = [], initialReorder: [ConfigOverlay.EditableRule]? = nil) {
+    init(initialRules: [RuleItem] = [], initialReorder: [ConfigOverlay.EditableRule]? = nil, resetToken: Int = 0) {
+        self.resetToken = resetToken
         _rules = State(initialValue: initialRules)
         _route = State(initialValue: initialReorder.map(Route.reorder) ?? .list)
         self.seededRules = !initialRules.isEmpty || initialReorder != nil
@@ -123,6 +125,13 @@ struct RulesTab: View {
                 case .list, .add, .addProvider, .providers:
                     break
                 }
+            }
+        }
+        .onChange(of: resetToken) {
+            let wasSubpage = !route.isList
+            route = .list
+            if wasSubpage && state.activeTab == .rules && state.isPanelOpen {
+                Task { await loadRules() }
             }
         }
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfilesTab: View {
     @Environment(AppState.self) private var state
+    var resetToken: Int = 0
     @State private var adding = false
     @State private var editing: Profile?
     @State private var viewingNodes = false
@@ -43,6 +44,14 @@ struct ProfilesTab: View {
         .onChange(of: state.profiles) {
             if let p = editing, !state.profiles.contains(where: { $0.id == p.id }) {
                 editing = nil
+            }
+        }
+        .onChange(of: resetToken) {
+            editing = nil
+            viewingNodes = false
+            if adding {
+                adding = false
+                state.addSubscriptionRequest = nil
             }
         }
     }
@@ -227,9 +236,6 @@ private struct ProfileCard: View {
                     .disabled(!state.canUpdateProfile(profile.id))
             }
             Button("在编辑器中打开 YAML") { NSWorkspace.shared.open(profile.fileURL) }
-            if state.selectedProfileID == profile.id {
-                Button("重新加载（编辑 YAML 后）") { Task { await state.reloadCurrentProfile() } }
-            }
             if profile.kind == .local {
                 Button(nodeUpdateTitle) {
                     Task { await state.updateProfileNodes(profile.id) }
