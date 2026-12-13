@@ -7,7 +7,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/dependencies.conf"
-APP="$ROOT/build/TinyClash.app"
+BUILD_DIR="$ROOT/.build"
+APP="$BUILD_DIR/TinyClash.app"
 VENDOR="$ROOT/vendor"
 DEFAULT_VERSION="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)"
 # 版本号以 git tag 为唯一来源；没有 tag（如浅克隆）时写入 0.0.0，App 内显示为开发版
@@ -81,7 +82,7 @@ chmod +x "$APP/Contents/Resources/mihomo"
 cp -R "$GEO_DIR" "$APP/Contents/Resources/geo"
 
 echo "==> 编译图标与资源目录"
-ACTOOL_PLIST="$ROOT/build/actool-partial-info.plist"
+ACTOOL_PLIST="$BUILD_DIR/actool-partial-info.plist"
 XCODE_MAJOR="$(xcodebuild -version 2>/dev/null | awk '/^Xcode /{split($2,a,"."); print a[1]}' || echo 0)"
 if [[ "${XCODE_MAJOR:-0}" -ge 26 && -d "$ROOT/Resources/AppIcon.icon" ]]; then
   xcrun actool \

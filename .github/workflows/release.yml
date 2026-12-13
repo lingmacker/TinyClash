@@ -55,17 +55,17 @@ jobs:
           for ARCH in arm64 x86_64; do
             echo "==> Building $ARCH"
             TARGET_ARCH="$ARCH" VERSION="$VERSION" ./scripts/build-app.sh
-            codesign --verify --deep --strict build/TinyClash.app
+            codesign --verify --deep --strict .build/TinyClash.app
 
             ZIP_PATH="dist/TinyClash-${TAG}-macos-${ARCH}.zip"
             DMG_PATH="dist/TinyClash-${TAG}-macos-${ARCH}.dmg"
 
-            ditto -c -k --sequesterRsrc --keepParent build/TinyClash.app "$ZIP_PATH"
+            ditto -c -k --sequesterRsrc --keepParent .build/TinyClash.app "$ZIP_PATH"
 
             STAGE="dist/dmg-${ARCH}"
             rm -rf "$STAGE"
             mkdir -p "$STAGE"
-            cp -R build/TinyClash.app "$STAGE/TinyClash.app"
+            cp -R .build/TinyClash.app "$STAGE/TinyClash.app"
             ln -s /Applications "$STAGE/Applications"
             hdiutil create -volname "TinyClash" -srcfolder "$STAGE" -ov -format UDZO "$DMG_PATH"
             rm -rf "$STAGE"

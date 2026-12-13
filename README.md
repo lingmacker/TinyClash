@@ -62,8 +62,9 @@
 ## 构建
 
 ```bash
-./scripts/build-app.sh
-open build/TinyClash.app
+make build   # 构建 .build/TinyClash.app
+make run     # 构建并启动 TinyClash.app
+make clean   # 清理 .build 编译产物
 ```
 
 依赖版本（mihomo、Geo 数据）在 [`dependencies.conf`](dependencies.conf) 中配置。
